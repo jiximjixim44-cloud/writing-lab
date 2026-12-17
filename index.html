@@ -101,15 +101,8 @@ textarea{resize:vertical;line-height:1.65}
 
 <section class="panel on" id="p-t2" role="tabpanel">
   <div class="box">
-    <div class="f"><label for="q2">Savol (Task 2 topshirig'i)</label><textarea id="q2" rows="3">Some people believe that children should start learning a foreign language at primary school rather than secondary school. To what extent do you agree or disagree?</textarea></div>
-    <div class="f"><label for="e2">Javobingiz</label><textarea id="e2" rows="12">Nowadays, many people thinks that children must to learn foreign language in primary school. In my opinion, I am totally agree with this idea because there are many advantages.
-
-Firstly, young childrens can learn languages more easy than adults. Their brain is very flexible and they can remember new words quickly. For example, my little brother start learning English when he was six and now he speak very good.
-
-Secondly, learning a language early give students more time for practise. If they begin in primary school, they will have a lot of years to improve their skills before they go to university.
-
-In conclusion, I strongly believe that children should learn foreign languages at primary school because it is more easier for them and they will have more time.</textarea>
-      <p class="sample">Namuna matn — o'z javobingizni qo'ying. <button class="ghost" id="clr2" style="padding:4px 10px;min-height:32px">Tozalash</button></p>
+    <div class="f"><label for="q2">Savol (Task 2 topshirig'i)</label><textarea id="q2" rows="3" placeholder="Masalan: Some people believe that ... To what extent do you agree or disagree?"></textarea></div>
+    <div class="f"><label for="e2">Javobingiz</label><textarea id="e2" rows="12" placeholder="Inshoingizni shu yerga yozing yoki qo\'ying..."></textarea>
     </div>
     <div class="row">
       <div class="hint wc" id="wc2">So'zlar: <b>0</b> · tavsiya: kamida 250</div>
@@ -127,7 +120,7 @@ In conclusion, I strongly believe that children should learn foreign languages a
   <div class="box">
     <h2 style="font-size:26px;margin-bottom:6px">Gapingizni tekshiring</h2>
     <p class="hint" style="margin:0 0 16px">Boshlovchilar uchun: bitta yoki bir nechta gap yozing. Xatosini topib, to'g'ri variantini va sababini oddiy tilda tushuntiradi.</p>
-    <div class="f"><label for="s">Gap(lar)</label><textarea id="s" rows="4" placeholder="Masalan: She go to school every day.">My sister like play football with her friends.</textarea></div>
+    <div class="f"><label for="s">Gap(lar)</label><textarea id="s" rows="4" placeholder="Masalan: She go to school every day."></textarea></div>
     <div class="row">
       <div class="hint">Bir vaqtda 5 tagacha gap.</div>
       <div class="ctl">
@@ -200,7 +193,7 @@ const wcount=t=>(t.trim().match(/\S+/g)||[]).length;
 function wc(n,min){const el=$('wc'+n),c=wcount($('e'+n).value);el.querySelector('b').textContent=c;el.classList.toggle('low',c>0&&c<min)}
 $('e1').addEventListener('input',()=>{wc(1,150);save()});
 $('e2').addEventListener('input',()=>{wc(2,250);save()});
-$('clr2').addEventListener('click',()=>{$('e2').value='';$('q2').value='';wc(2,250);$('q2').focus()});
+
 function save(){try{localStorage.setItem('wl-draft',JSON.stringify({e1:$('e1').value,e2:$('e2').value,q1:$('q1').value,q2:$('q2').value}))}catch(e){}}
 ['q1','q2'].forEach(i=>$(i).addEventListener('input',save));
 
