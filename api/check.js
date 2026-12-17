@@ -50,16 +50,20 @@ async function gemini(prompt, image, { models, stream, jsonMode }) {
 const textOf = d => (d.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join('');
 const pickJSON = t => { const m = String(t).match(/\{[\s\S]*\}/); return JSON.parse(m ? m[0] : t); };
 
-// Gemini SSE oqimini NDJSON (har qatorda bitta xato) ga aylantiradi
-function toNdjson(body) {
+// Gemini SSE oqimini NDJSON (har qatorda bitta xato) ga aylantiradi.
+// Javob darhol boshlanadi (Vercel 25 soniya kutmasligi uchun), Gemini esa ichkarida kutiladi.
+function ndjsonStream(open) {
   const dec = new TextDecoder(), enc = new TextEncoder();
-  let sse = '', buf = '';
   return new ReadableStream({
     async start(ctrl) {
+      const send = o => { try { ctrl.enqueue(enc.encode(typeof o === 'string' ? o + '\n' : JSON.stringify(o) + '\n')); } catch {} };
+      send({ type: 'ping' });
+      const iv = setInterval(() => send({ type: 'ping' }), 5000);
+      let sse = '', buf = '';
       const emit = l => {
         l = l.trim().replace(/^```(json)?/, '').replace(/```$/, '').trim();
         if (!l.startsWith('{')) return;
-        try { JSON.parse(l); ctrl.enqueue(enc.encode(l + '\n')); } catch {}
+        try { JSON.parse(l); send(l); } catch {}
       };
       const take = data => {
         try { buf += textOf(JSON.parse(data)); } catch { return; }
@@ -67,7 +71,8 @@ function toNdjson(body) {
         while ((j = buf.indexOf('\n')) >= 0) { emit(buf.slice(0, j)); buf = buf.slice(j + 1); }
       };
       try {
-        const rd = body.getReader();
+        const r = await open();
+        const rd = r.body.getReader();
         while (true) {
           const { value, done } = await rd.read();
           if (done) break;
@@ -81,8 +86,9 @@ function toNdjson(body) {
         if (sse.startsWith('data:')) take(sse.slice(5));
         emit(buf);
       } catch (e) {
-        ctrl.enqueue(enc.encode(JSON.stringify({ type: 'error', code: 'error', detail: String(e.message) }) + '\n'));
+        send({ type: 'error', code: e.code || 'error', detail: String(e.detail || e.message) });
       }
+      clearInterval(iv);
       ctrl.close();
     }
   });
@@ -108,8 +114,8 @@ export default async function handler(request) {
     const q = String(b.q || '').slice(0, 2000);
 
     if (b.stream) {
-      const r = await gemini(essayPromptLines(task, q, text, lang, !!image), image, { models: MODELS, stream: true });
-      return new Response(toNdjson(r.body), {
+      const prompt = essayPromptLines(task, q, text, lang, !!image);
+      return new Response(ndjsonStream(() => gemini(prompt, image, { models: MODELS, stream: true })), {
         status: 200,
         headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' }
       });

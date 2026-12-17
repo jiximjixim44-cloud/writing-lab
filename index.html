@@ -389,7 +389,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–40 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · natijalar tayyor bo\'lishi bilan birma-bir chiqadi':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
