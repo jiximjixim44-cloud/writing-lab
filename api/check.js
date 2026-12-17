@@ -82,7 +82,7 @@ async function callGemini(prompt, image, level = 'low') {
 }
 
 // Inshoni oqim (stream) bilan yuboramiz: har bir xato tayyor bo'lishi bilan saytda chiqadi
-async function streamGemini(prompt, image, level, res) {
+async function openGeminiStream(prompt, image, level) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { const e = new Error('no key'); e.code = 'no_key'; throw e; }
   const parts = [{ text: prompt }];
@@ -97,37 +97,7 @@ async function streamGemini(prompt, image, level, res) {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen })
       });
-      if (r.ok) {
-        res.status(200);
-        res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
-        res.setHeader('Cache-Control', 'no-cache, no-transform');
-        res.setHeader('X-Accel-Buffering', 'no');
-        const dec = new TextDecoder();
-        let sse = '', buf = '';
-        const emit = l => {
-          l = l.trim().replace(/^```(json)?/, '').replace(/```$/, '').trim();
-          if (!l.startsWith('{')) return;
-          try { JSON.parse(l); res.write(l + '\n'); } catch {}
-        };
-        for await (const chunk of r.body) {
-          sse += dec.decode(chunk, { stream: true });
-          let i;
-          while ((i = sse.indexOf('\n\n')) >= 0) {
-            const ev = sse.slice(0, i); sse = sse.slice(i + 2);
-            const data = ev.split('\n').filter(x => x.startsWith('data:')).map(x => x.slice(5)).join('');
-            if (!data.trim()) continue;
-            try {
-              const d = JSON.parse(data);
-              buf += (d.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join('');
-            } catch {}
-            let j;
-            while ((j = buf.indexOf('\n')) >= 0) { emit(buf.slice(0, j)); buf = buf.slice(j + 1); }
-          }
-        }
-        emit(buf);
-        res.end();
-        return;
-      }
+      if (r.ok) return r.body;
       last = { status: r.status, model, body: await r.text() };
       if (r.status !== 400) break;
     }
@@ -139,26 +109,70 @@ async function streamGemini(prompt, image, level, res) {
   throw e;
 }
 
-export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
+function toNdjson(body) {
+  const dec = new TextDecoder(), enc = new TextEncoder();
+  let sse = '', buf = '';
+  return new ReadableStream({
+    async start(ctrl) {
+      const emit = l => {
+        l = l.trim().replace(/^```(json)?/, '').replace(/```$/, '').trim();
+        if (!l.startsWith('{')) return;
+        try { JSON.parse(l); ctrl.enqueue(enc.encode(l + '\n')); } catch {}
+      };
+      const take = data => {
+        try {
+          const d = JSON.parse(data);
+          buf += (d.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join('');
+        } catch { return; }
+        let j;
+        while ((j = buf.indexOf('\n')) >= 0) { emit(buf.slice(0, j)); buf = buf.slice(j + 1); }
+      };
+      try {
+        const rd = body.getReader();
+        while (true) {
+          const { value, done } = await rd.read();
+          if (done) break;
+          sse += dec.decode(value, { stream: true });
+          let i;
+          while ((i = sse.indexOf('\n')) >= 0) {
+            const line = sse.slice(0, i).replace(/\r$/, ''); sse = sse.slice(i + 1);
+            if (line.startsWith('data:')) take(line.slice(5));
+          }
+        }
+        if (sse.startsWith('data:')) take(sse.slice(5));
+        emit(buf);
+      } catch (e) {
+        ctrl.enqueue(enc.encode(JSON.stringify({ type: 'error', code: 'error', detail: String(e.message) }) + '\n'));
+      }
+      ctrl.close();
+    }
+  });
+}
+
+const json = (status, obj) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+
+export async function POST(request) {
   try {
-    const b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+    let b = {};
+    try { b = await request.json(); } catch {}
     const lang = b.lang === 'en' ? 'en' : 'uz';
     const text = String(b.text || '').slice(0, 12000);
-    if (!text.trim()) return res.status(400).json({ code: 'empty', error: 'empty' });
-    if (wc(text) > 1000) return res.status(400).json({ code: 'too_long', error: 'too long' });
-    let out;
+    if (!text.trim()) return json(400, { code: 'empty', error: 'empty' });
+    if (wc(text) > 1000) return json(400, { code: 'too_long', error: 'too long' });
     if (b.kind === 'sentence') {
-      out = await callGemini(sentPrompt(text.slice(0, 1500), lang), null, 'minimal');
-    } else {
-      const task = b.task === 1 ? 1 : 2;
-      const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
-      return await streamGemini(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal', res);
+      return json(200, await callGemini(sentPrompt(text.slice(0, 1500), lang), null, 'minimal'));
     }
-    res.status(200).json(out);
+    const task = b.task === 1 ? 1 : 2;
+    const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
+    const body = await openGeminiStream(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal');
+    return new Response(toNdjson(body), {
+      status: 200,
+      headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' }
+    });
   } catch (e) {
     console.error(e.message, e.detail || '');
-    if (res.headersSent) { try { res.write(JSON.stringify({ type: 'error', code: e.code || 'error', detail: String(e.detail || e.message) }) + '\n'); res.end(); } catch {} return; }
-    res.status(e.code === 'rate_limited' ? 429 : e.code === 'no_key' ? 500 : 502).json({ code: e.code || 'error', error: e.message, detail: e.detail || String(e.message) });
+    return json(e.code === 'rate_limited' ? 429 : e.code === 'no_key' ? 500 : 502, { code: e.code || 'error', error: e.message, detail: e.detail || String(e.message) });
   }
 }
+
+export function GET() { return json(405, { error: 'POST only' }); }
