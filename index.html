@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Writing Lab</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1229);--card:light-dark(#fff,#151c3b);--ink:light-dark(#141a33,#eef0fa);--mute:light-dark(#5b6280,#a7aecb);--line:light-dark(#e4e2da,#273058);--blue:light-dark(#1b2a6b,#8fa2ff);--band:#1b2a6b;--red:light-dark(#d7263d,#ff6b7d);--redbg:light-dark(#fde8eb,#3a1622);--hl:light-dark(#ffe58a,#6b5a12);--ok:light-dark(#137a4b,#5ad39a);--okbg:light-dark(#e3f5ec,#123526)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1229);--card:light-dark(#fff,#151c3b);--ink:light-dark(#141a33,#eef0fa);--mute:light-dark(#5b6280,#a7aecb);--line:light-dark(#e4e2da,#273058);--blue:light-dark(#1b2a6b,#8fa2ff);--band:#020627;--gold:#f8cd76;--red:light-dark(#d7263d,#ff6b7d);--redbg:light-dark(#fde8eb,#3a1622);--hl:light-dark(#ffe58a,#6b5a12);--ok:light-dark(#137a4b,#5ad39a);--okbg:light-dark(#e3f5ec,#123526)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
@@ -26,8 +27,9 @@ header{background:var(--band);color:#fff}
 .top{display:flex;align-items:center;gap:14px;padding:14px 20px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;flex:1 1 260px}
 .brand b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em}
-.brand small{display:block;font-size:13px;opacity:.8}
-.tg{color:#fff;text-decoration:none;font-size:14px;border:1px solid #ffffff55;border-radius:999px;padding:8px 14px}
+.brand small{display:block;font-size:13px;color:var(--gold);letter-spacing:.02em}
+.brand img{width:56px;height:56px;border-radius:14px;border:1px solid #f8cd7655;flex:none}
+.tg{color:var(--gold);text-decoration:none;font-size:14px;border:1px solid #f8cd7677;border-radius:999px;padding:8px 14px}
 .hero{padding:26px 20px 0}
 .hero h1{font-size:clamp(30px,5vw,48px);font-weight:800;letter-spacing:-.02em;max-width:18ch}
 .hero p{margin:10px 0 22px;font-size:17px;opacity:.88;max-width:60ch}
@@ -38,7 +40,7 @@ header{background:var(--band);color:#fff}
 <header>
   <div class="wrap top">
     <div class="brand">
-      <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#fff"/><text x="26" y="33" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="800" font-size="20" fill="#1b2a6b">WL</text><path d="M12 40 l6 4 l10-9" stroke="#d7263d" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img src="/logo-mark.png" alt="Mukhammadkhuja Shokirov logo">
       <div><b>Writing Lab</b><small>Teacher Mukhammadkhuja Shokirov</small></div>
     </div>
     <a class="tg" href="https://t.me/khujaIelts">Telegram: @khujaIelts</a>
@@ -250,7 +252,7 @@ function renderEssay(n,d,text){
     :`<div class="item v" id="${x.id}"><span class="tag">${x.n}. ${esc(x.issue||'Lug\'at')}</span><div class="fix"><span class="bad">${esc(x.original)}</span><span class="arr">→</span><span class="good">${esc(x.better)}</span></div><p class="why">${esc(x.explanation)}</p></div>`;
   const li=a=>(a||[]).map(t=>`<li>${esc(t)}</li>`).join('');
   box.innerHTML=`<div class="res">
-    <div class="sum"><h3>Umumiy fikr</h3><div>${esc(d.summary)}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
+    <div class="sum"><h3>Umumiy fikr</h3><div>${d.summary?esc(d.summary):(d.live?'<span class="spin" style="border-color:#f8cd76;border-right-color:transparent"></span>Xatolar chiqmoqda, umumiy fikr oxirida yoziladi…':'')}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
     <div class="two">
       <div class="box"><h3>Matningizdagi xatolar</h3><div class="key"><span><mark class="g">qizil</mark> — grammatika (${G.length})</span><span><mark class="v">sariq</mark> — lug'at (${V.length})</span><span>Belgini bosing — izohi ochiladi</span></div><div class="text">${marked(text,[...G,...V])}</div></div>
       <div style="display:grid;gap:18px">
@@ -287,6 +289,14 @@ async function api(body){
   if(!r.ok)throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)};
   return d;
 }
+async function apiStream(body,onItem){
+  const r=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let d={};try{d=await r.json()}catch(x){}throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)}}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  const line=l=>{l=l.trim();if(!l)return;let o;try{o=JSON.parse(l)}catch(x){return}if(o.type==='error')throw{code:o.code||'error',detail:o.detail};onItem(o)};
+  while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1)}}
+  line(buf);
+}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('img'));im.src=u})}
 function failMsg(e){
   if(e?.code==='rate_limited')return 'Hozir so\'rovlar ko\'p. Bir oz kutib, qayta urinib ko\'ring.';
@@ -296,7 +306,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–40 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · birinchi natijalar bir necha soniyada chiqadi':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
@@ -305,9 +315,19 @@ async function checkEssay(n){
   busy(n,btn,true);
   try{
     const image=img?await shrink(img):null;
-    const d=await api({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image});
-    S['r'+n]=d;S['t'+n]=text;clearStatus(n);renderEssay(n,d,text);
-    $('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
+    const d={grammar:[],vocabulary:[],strengths:[],task_tips:[],summary:'',live:true};
+    let first=true,raf=0;S['t'+n]=text;
+    const paint=()=>{raf=0;renderEssay(n,d,text);if(first){first=false;$('res'+n).scrollIntoView({behavior:'smooth',block:'start'})}};
+    await apiStream({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image},o=>{
+      if(o.type==='grammar')d.grammar.push(o);else if(o.type==='vocabulary')d.vocabulary.push(o);
+      else if(o.type==='summary')d.summary=o.text;else if(o.type==='strength')d.strengths.push(o.text);else if(o.type==='tip')d.task_tips.push(o.text);
+      else return;
+      if(!raf)raf=requestAnimationFrame(paint);
+    });
+    if(raf)cancelAnimationFrame(raf);
+    d.live=false;S['r'+n]=d;clearStatus(n);
+    if(!d.grammar.length&&!d.vocabulary.length&&!d.summary)throw{code:'error',detail:'bo\'sh javob'};
+    renderEssay(n,d,text);if(first)$('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){status(n,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(n,btn,false);if($('st'+n).classList.contains('wait'))clearStatus(n)}
 }

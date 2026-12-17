@@ -19,8 +19,14 @@ Rules:
 - For vocabulary, "better" gives 1-2 natural, IELTS-appropriate alternatives separated by " / ".
 - Personal examples and the student's own ideas are allowed in IELTS: never mark them as mistakes.
 - Keep every explanation under 25 words.
-Return only JSON in this shape:
-{"summary":"2-3 sentences of overall feedback","strengths":["1-3 things done well"],"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-4 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and developing ideas'}"]}`;
+Output format: JSON Lines. Write ONE JSON object per line, nothing else: no markdown, no array, no code fences, no blank lines.
+First, one line for each grammar mistake, in the order they appear in the text:
+{"type":"grammar","original":"","corrected":"","rule":"short rule name","explanation":""}
+Then one line for each vocabulary problem, in text order:
+{"type":"vocabulary","original":"","better":"","issue":"short label","explanation":""}
+Then one line: {"type":"summary","text":"2-3 sentences of overall feedback"}
+Then 1-3 lines: {"type":"strength","text":"something done well"}
+Then 2-4 lines: {"type":"tip","text":"short tip about ${task===1?'the overview, key features, comparisons or data accuracy':'answering every part of the question, a clear position, paragraphing or developing ideas'}"}`;
 }
 
 function sentPrompt(text,lang){
@@ -75,6 +81,64 @@ async function callGemini(prompt, image, level = 'low') {
   throw e;
 }
 
+// Inshoni oqim (stream) bilan yuboramiz: har bir xato tayyor bo'lishi bilan saytda chiqadi
+async function streamGemini(prompt, image, level, res) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) { const e = new Error('no key'); e.code = 'no_key'; throw e; }
+  const parts = [{ text: prompt }];
+  if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image } });
+  let last;
+  for (const model of MODELS) {
+    for (const think of [thinking(model, level), null]) {
+      const gen = { temperature: 0.2 };
+      if (think) gen.thinkingConfig = think;
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen })
+      });
+      if (r.ok) {
+        res.status(200);
+        res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('X-Accel-Buffering', 'no');
+        const dec = new TextDecoder();
+        let sse = '', buf = '';
+        const emit = l => {
+          l = l.trim().replace(/^```(json)?/, '').replace(/```$/, '').trim();
+          if (!l.startsWith('{')) return;
+          try { JSON.parse(l); res.write(l + '\n'); } catch {}
+        };
+        for await (const chunk of r.body) {
+          sse += dec.decode(chunk, { stream: true });
+          let i;
+          while ((i = sse.indexOf('\n\n')) >= 0) {
+            const ev = sse.slice(0, i); sse = sse.slice(i + 2);
+            const data = ev.split('\n').filter(x => x.startsWith('data:')).map(x => x.slice(5)).join('');
+            if (!data.trim()) continue;
+            try {
+              const d = JSON.parse(data);
+              buf += (d.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join('');
+            } catch {}
+            let j;
+            while ((j = buf.indexOf('\n')) >= 0) { emit(buf.slice(0, j)); buf = buf.slice(j + 1); }
+          }
+        }
+        emit(buf);
+        res.end();
+        return;
+      }
+      last = { status: r.status, model, body: await r.text() };
+      if (r.status !== 400) break;
+    }
+    if (![400, 404, 429, 500, 503].includes(last.status)) break;
+  }
+  const e = new Error('gemini ' + last?.status);
+  e.code = last?.status === 429 ? 'rate_limited' : 'error';
+  e.detail = (last?.model || '') + ' ' + (last?.body || '').slice(0, 300);
+  throw e;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
@@ -89,11 +153,12 @@ export default async function handler(req, res) {
     } else {
       const task = b.task === 1 ? 1 : 2;
       const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
-      out = await callGemini(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal');
+      return await streamGemini(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal', res);
     }
     res.status(200).json(out);
   } catch (e) {
     console.error(e.message, e.detail || '');
+    if (res.headersSent) { try { res.write(JSON.stringify({ type: 'error', code: e.code || 'error', detail: String(e.detail || e.message) }) + '\n'); res.end(); } catch {} return; }
     res.status(e.code === 'rate_limited' ? 429 : e.code === 'no_key' ? 500 : 502).json({ code: e.code || 'error', error: e.message, detail: e.detail || String(e.message) });
   }
 }
