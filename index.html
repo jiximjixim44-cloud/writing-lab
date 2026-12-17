@@ -210,8 +210,9 @@ function marked(text,items){
   items.forEach(it=>{
     const o=(it.o||'').trim();if(!o)return;
     let i=-1,from=0;
+    const L=/[A-Za-z]/,ok=i=>!L.test(text[i-1]||'')&&!L.test(text[i+o.length]||'');
     while(true){i=text.indexOf(o,from);if(i<0){i=text.toLowerCase().indexOf(o.toLowerCase(),from)}if(i<0)break;
-      if(!found.some(f=>i<f.e&&i+o.length>f.s))break;from=i+1;}
+      if(ok(i)&&!found.some(f=>i<f.e&&i+o.length>f.s))break;from=i+1;}
     if(i>=0&&!found.some(f=>i<f.e&&i+o.length>f.s))found.push({s:i,e:i+o.length,...it});
   });
   found.sort((a,b)=>a.s-b.s);
@@ -288,7 +289,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s',true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 15–30 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
