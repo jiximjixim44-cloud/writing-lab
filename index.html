@@ -124,6 +124,7 @@ textarea{resize:vertical;line-height:1.65}
     <div class="status" id="st1"></div>
   </div>
   <div id="res1"></div>
+  <div id="hist1"></div>
 </section>
 
 <section class="panel on" id="p-t2" role="tabpanel">
@@ -141,6 +142,7 @@ textarea{resize:vertical;line-height:1.65}
     <div class="status" id="st2"></div>
   </div>
   <div id="res2"></div>
+  <div id="hist2"></div>
 </section>
 
 <section class="panel" id="p-s" role="tabpanel">
@@ -167,6 +169,16 @@ textarea{resize:vertical;line-height:1.65}
 .res h3{font-size:20px;margin-bottom:12px}
 .sum{background:var(--band);color:#fff;border-radius:18px;padding:22px}
 .sum h3{color:#fff}
+.sumh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sumh h3{margin:0}
+.sum .ghost{color:#fff;border-color:#ffffff44}
+.hist{margin-top:22px}
+.hist h3{font-size:18px;margin-bottom:10px}
+.hl{display:grid;gap:8px}
+.hl button{text-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;display:flex;gap:12px;align-items:baseline}
+.hl button:hover{border-color:var(--red)}
+.hl time{color:var(--mute);font-size:13px;flex:none}
+.hl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sum ul{margin:10px 0 0;padding-left:20px}
 .two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
@@ -282,7 +294,7 @@ function renderEssay(n,d,text){
     :`<div class="item v" id="${x.id}"><span class="tag">${x.n}. ${esc(x.issue||'Lug\'at')}</span><div class="fix"><span class="bad">${esc(x.original)}</span><span class="arr">→</span><span class="good">${esc(x.better)}</span></div><p class="why">${esc(x.explanation)}</p></div>`;
   const li=a=>(a||[]).map(t=>`<li>${esc(t)}</li>`).join('');
   box.innerHTML=`<div class="res">
-    <div class="sum"><h3>Umumiy fikr</h3><div>${esc(d.summary)}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
+    <div class="sum"><div class="sumh"><h3>Umumiy fikr</h3>${d.live?'':'<button class="ghost" data-copyall>Feedbackni nusxalash</button>'}</div><div>${d.summary?esc(d.summary):(d.live?'<span class="spin" style="border-color:#f8cd76;border-right-color:transparent"></span>Xatolar chiqmoqda, umumiy fikr oxirida yoziladi…':'')}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
     <div class="two">
       <div class="box"><h3>Matningizdagi xatolar</h3><div class="key"><span><mark class="g">qizil</mark> — grammatika (${G.length})</span><span><mark class="v">sariq</mark> — lug'at (${V.length})</span><span>Belgini bosing — izohi ochiladi</span></div><div class="text">${marked(text,[...G,...V])}</div></div>
       <div style="display:grid;gap:18px">
@@ -298,6 +310,7 @@ function renderEssay(n,d,text){
   show('diff');
   box.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
   box.querySelector('[data-copy]').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(fixed);e.target.textContent='Nusxa olindi'}catch(x){e.target.textContent='Nusxa olinmadi'}});
+  box.querySelector('[data-copyall]')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(plainFeedback(n,d,fixed));e.target.textContent='Nusxa olindi'}catch(x){e.target.textContent='Nusxa olinmadi'}});
   box.querySelectorAll('mark[data-to]').forEach(m=>m.addEventListener('click',()=>{const c=$(m.dataset.to);if(!c)return;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1400)}));
 }
 
@@ -334,6 +347,36 @@ async function api(body){
   if(!r.ok)throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)};
   return d;
 }
+function plainFeedback(n,d,fixed){
+  const L=['Writing Lab — Teacher Mukhammadkhuja Shokirov (@Mukhammad_5000)','Task '+n+' feedback',''];
+  if(d.summary)L.push('Umumiy fikr: '+d.summary,'');
+  if(d.grammar?.length){L.push('Grammatika:');d.grammar.forEach((g,i)=>L.push(`${i+1}. ${g.original} → ${g.corrected} — ${g.explanation}`));L.push('')}
+  if(d.vocabulary?.length){L.push("Lug'at:");d.vocabulary.forEach((v,i)=>L.push(`${i+1}. ${v.original} → ${v.better} — ${v.explanation}`));L.push('')}
+  if(d.task_tips?.length){L.push('Maslahatlar:');d.task_tips.forEach(t=>L.push('• '+t));L.push('')}
+  L.push('Tuzatilgan versiya:',fixed);
+  return L.join('\n');
+}
+const HK=n=>'wl-hist-'+n;
+function loadHist(n){try{return JSON.parse(localStorage.getItem(HK(n))||'[]')}catch(e){return[]}}
+function saveHist(n,q,text,d){const a=loadHist(n).filter(x=>x.text!==text);a.unshift({t:Date.now(),q,text,d});try{localStorage.setItem(HK(n),JSON.stringify(a.slice(0,10)))}catch(e){}renderHist(n)}
+function renderHist(n){
+  const a=loadHist(n),box=$('hist'+n);if(!box)return;
+  if(!a.length){box.innerHTML='';return}
+  const f=t=>{const x=new Date(t);return x.toLocaleDateString('uz',{day:'2-digit',month:'2-digit'})+' '+x.toLocaleTimeString('uz',{hour:'2-digit',minute:'2-digit'})};
+  box.innerHTML=`<div class="box hist"><div class="cc"><h3 style="margin:0">Oxirgi tekshiruvlar</h3><button class="ghost" data-clear>Tarixni tozalash</button></div><div class="hl">${a.map((x,i)=>`<button data-i="${i}"><time>${esc(f(x.t))}</time><span>${esc(x.text.slice(0,90))}</span></button>`).join('')}</div></div>`;
+  box.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{const x=a[+b.dataset.i];$('q'+n).value=x.q||'';$('e'+n).value=x.text;wc(n,n===1?150:250);S['r'+n]=x.d;S['t'+n]=x.text;renderEssay(n,x.d,x.text);$('res'+n).scrollIntoView({behavior:'smooth',block:'start'})}));
+  box.querySelector('[data-clear]').addEventListener('click',()=>{try{localStorage.removeItem(HK(n))}catch(e){}renderHist(n)});
+}
+async function apiStream(body,onItem){
+  const r=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){let d={};try{d=await r.json()}catch(x){}throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)}}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  const line=l=>{l=l.trim();if(!l)return;let o;try{o=JSON.parse(l)}catch(x){return}if(o.type==='error')throw{code:o.code||'error',detail:o.detail};onItem(o)};
+  while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1)}}
+  line(buf);
+}
+// Insho natijalari birma-bir keladi
+async function essayStream(body,onItem){return apiStream({...body,stream:true},onItem)}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('img'));im.src=u})}
 function failMsg(e){
   if(e?.code==='rate_limited')return 'Umumiy bepul limit band. Bir oz kutib qayta urinib ko\'ring yoki tepadagi "Hisob bilan ulash" orqali Claude hisobingiz bilan kiring.';
@@ -355,9 +398,20 @@ async function checkEssay(n){
   busy(n,btn,true);
   try{
     const image=img?await shrink(img):null;
-    const d=await check({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image});
-    S['r'+n]=d;S['t'+n]=text;clearStatus(n);renderEssay(n,d,text);
-    $('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
+    const d={grammar:[],vocabulary:[],strengths:[],task_tips:[],summary:'',live:true};
+    let first=true,raf=0;S['t'+n]=text;
+    const paint=()=>{raf=0;renderEssay(n,d,text);if(first){first=false;$('res'+n).scrollIntoView({behavior:'smooth',block:'start'})}};
+    await essayStream({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image},o=>{
+      if(o.type==='grammar')d.grammar.push(o);else if(o.type==='vocabulary')d.vocabulary.push(o);
+      else if(o.type==='summary')d.summary=o.text;else if(o.type==='strength')d.strengths.push(o.text);else if(o.type==='tip')d.task_tips.push(o.text);
+      else return;
+      if(!raf)raf=requestAnimationFrame(paint);
+    });
+    if(raf)cancelAnimationFrame(raf);
+    d.live=false;
+    if(!d.grammar.length&&!d.vocabulary.length&&!d.summary)throw{code:'error',detail:'bo\'sh javob'};
+    S['r'+n]=d;clearStatus(n);renderEssay(n,d,text);saveHist(n,q,text,d);
+    if(first)$('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){status(n,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(n,btn,false);if($('st'+n).classList.contains('wait'))clearStatus(n)}
 }
@@ -377,7 +431,7 @@ $('s').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)
 function start(d){
   try{const dr=JSON.parse(localStorage.getItem('wl-draft')||'null');if(dr&&!d.f)for(const k in dr)if(dr[k])$(k).value=dr[k]}catch(e){}
   if(d.f)for(const k in d.f)if($(k))$(k).value=d.f[k];
-  setTab(S.tab);wc(1,150);wc(2,250);
+  setTab(S.tab);renderHist(1);renderHist(2);wc(1,150);wc(2,250);
   if(S.r1)renderEssay(1,S.r1,S.t1);if(S.r2)renderEssay(2,S.r2,S.t2);if(S.r3)renderSent(S.r3);
 }
 start({});

@@ -20,6 +20,31 @@ Return only JSON in this shape:
 {"summary":"2-3 sentences of overall feedback","strengths":["1-3 things done well"],"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-4 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and developing ideas'}"]}`;
 }
 
+// Oqim uchun: har bir xato alohida qatorda keladi
+export function essayPromptLines(task,q,text,lang,hasImg){
+  return `You are an experienced IELTS Writing teacher and former examiner giving feedback to a student.
+Task: IELTS Academic Writing Task ${task}.${task===1?' The student describes visual information (chart, graph, table, map or process).'+(hasImg?' The task image is attached: also check that the figures and trends the student reports match it.':''):''}
+Question: """${q||'(not given)'}"""
+Student's answer: """${text}"""
+
+Find EVERY grammar mistake (tenses, articles, prepositions, subject-verb agreement, plurals, countable/uncountable, word order, comparatives, passive, fragments, run-on sentences, punctuation that changes meaning) and EVERY vocabulary problem (wrong word, wrong collocation, wrong word form, spelling, informal or too simple wording, repetition${task===1?', inaccurate data language':''}). Do NOT give a band score.
+Write the summary, strengths, explanations and tips in ${LANG(lang)}. Explanations: 1-2 short, friendly sentences that say WHY it is wrong and name the rule.
+Rules:
+- "original" must be copied EXACTLY, character for character, from the student's answer: the shortest phrase (1-8 words) that contains the problem.
+- List each mistake once; items must not overlap. Do not flag anything that is already correct.
+- For vocabulary, "better" gives 1-2 natural, IELTS-appropriate alternatives separated by " / ".
+- Personal examples and the student's own ideas are allowed in IELTS: never mark them as mistakes.
+- Keep every explanation under 25 words.
+Output format: JSON Lines. Write ONE JSON object per line, nothing else: no markdown, no array, no code fences, no blank lines.
+First, one line for each grammar mistake, in the order they appear in the text:
+{"type":"grammar","original":"","corrected":"","rule":"short rule name","explanation":""}
+Then one line for each vocabulary problem, in text order:
+{"type":"vocabulary","original":"","better":"","issue":"short label","explanation":""}
+Then one line: {"type":"summary","text":"2-3 sentences of overall feedback"}
+Then 1-3 lines: {"type":"strength","text":"something done well"}
+Then 2-4 lines: {"type":"tip","text":"short tip about ${task===1?'the overview, key features, comparisons or data accuracy':'answering every part of the question, a clear position, paragraphing or developing ideas'}"}`;
+}
+
 export function sentPrompt(text,lang){
   return `You check English sentences written by beginner learners (A1-B1 level), most of them Uzbek speakers.
 Text: """${text}"""
