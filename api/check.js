@@ -34,7 +34,13 @@ Return only JSON:
 
 const wc = t => (String(t).trim().match(/\S+/g) || []).length;
 
-async function callGemini(prompt, image) {
+// Tezlik: Gemini 3 modellarida "o'ylash" darajasini pasaytiramiz (standart MEDIUM sekin)
+function thinking(model, level) {
+  if (model.startsWith('gemini-2.5')) return { thinkingBudget: level === 'minimal' ? 0 : 512 };
+  return { thinkingLevel: level };
+}
+
+async function callGemini(prompt, image, level = 'low') {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { const e = new Error('no key'); e.code = 'no_key'; throw e; }
   const parts = [{ text: prompt }];
@@ -46,7 +52,7 @@ async function callGemini(prompt, image) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+        generationConfig: { responseMimeType: 'application/json', temperature: 0.2, thinkingConfig: thinking(model, level) }
       })
     });
     if (r.ok) {
@@ -57,7 +63,7 @@ async function callGemini(prompt, image) {
     }
     last = { status: r.status, body: await r.text() };
     // 404 = model nomi eskirgan, 429 = limit, 5xx = band: keyingi modelga o'tamiz
-    if (![404, 429, 500, 503].includes(r.status)) break;
+    if (![400, 404, 429, 500, 503].includes(r.status)) break;
   }
   const e = new Error('gemini ' + last?.status);
   e.code = last?.status === 429 ? 'rate_limited' : 'error';
@@ -75,7 +81,7 @@ export default async function handler(req, res) {
     if (wc(text) > 1000) return res.status(400).json({ code: 'too_long', error: 'too long' });
     let out;
     if (b.kind === 'sentence') {
-      out = await callGemini(sentPrompt(text.slice(0, 1500), lang));
+      out = await callGemini(sentPrompt(text.slice(0, 1500), lang), null, 'minimal');
     } else {
       const task = b.task === 1 ? 1 : 2;
       const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
