@@ -205,7 +205,7 @@ function save(){try{localStorage.setItem('wl-draft',JSON.stringify({e1:$('e1').v
 function status(n,msg,wait){const s=$('st'+n);s.className='status on'+(wait?' wait':'');s.innerHTML=msg}
 function clearStatus(n){$('st'+n).className='status'}
 
-function marked(text,items){
+function locate(text,items){
   const found=[];
   items.forEach(it=>{
     const o=(it.o||'').trim();if(!o)return;
@@ -215,10 +215,17 @@ function marked(text,items){
       if(ok(i)&&!found.some(f=>i<f.e&&i+o.length>f.s))break;from=i+1;}
     if(i>=0&&!found.some(f=>i<f.e&&i+o.length>f.s))found.push({s:i,e:i+o.length,...it});
   });
-  found.sort((a,b)=>a.s-b.s);
+  return found.sort((a,b)=>a.s-b.s);
+}
+function marked(text,items){
   let h='',p=0;
-  found.forEach(f=>{h+=esc(text.slice(p,f.s))+`<mark class="${f.k}" data-to="${f.id}">${esc(text.slice(f.s,f.e))}<sup>${f.n}</sup></mark>`;p=f.e});
+  locate(text,items).forEach(f=>{h+=esc(text.slice(p,f.s))+`<mark class="${f.k}" data-to="${f.id}">${esc(text.slice(f.s,f.e))}<sup>${f.n}</sup></mark>`;p=f.e});
   return h+esc(text.slice(p));
+}
+function applyFixes(text,items){
+  let out='',p=0;
+  locate(text,items).forEach(f=>{const r=f.k==='g'?f.corrected:String(f.better||'').split(' / ')[0];out+=text.slice(p,f.s)+(r||text.slice(f.s,f.e));p=f.e});
+  return out+text.slice(p);
 }
 
 function diff(a,b){
@@ -254,7 +261,7 @@ function renderEssay(n,d,text){
     ${d.task_tips?.length?`<div class="box"><h3>Task ${n} bo'yicha maslahatlar</h3><ul class="tips">${li(d.task_tips)}</ul></div>`:''}
     <div class="box"><div class="cc"><h3 style="margin:0">Tuzatilgan versiya</h3><div class="ctl"><button class="ghost" data-view="diff">O'zgarishlar bilan</button><button class="ghost" data-view="clean">Toza matn</button><button class="ghost" data-copy>Nusxa olish</button></div></div><div class="text" data-out></div></div>
   </div>`;
-  const out=box.querySelector('[data-out]'),fixed=d.corrected_text||'';
+  const out=box.querySelector('[data-out]'),fixed=d.corrected_text||applyFixes(text,[...G,...V]);
   const show=v=>{out.innerHTML=v==='diff'?diff(text,fixed):esc(fixed);box.querySelectorAll('[data-view]').forEach(b=>b.style.borderColor=b.dataset.view===v?'var(--red)':'')};
   show('diff');
   box.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
@@ -289,7 +296,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 15–30 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–40 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);

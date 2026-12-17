@@ -17,10 +17,10 @@ Rules:
 - "original" must be copied EXACTLY, character for character, from the student's answer: the shortest phrase (1-8 words) that contains the problem.
 - List each mistake once; items must not overlap. Do not flag anything that is already correct.
 - For vocabulary, "better" gives 1-2 natural, IELTS-appropriate alternatives separated by " / ".
-- Personal examples and the student's own ideas are allowed in IELTS: never mark them as mistakes and never replace them.
-- "corrected_text" is the whole answer with all grammar and vocabulary fixes applied, keeping the student's ideas, order and paragraphs (\\n\\n between paragraphs). Change only the words listed in grammar and vocabulary; do not rewrite, shorten or add sentences.
+- Personal examples and the student's own ideas are allowed in IELTS: never mark them as mistakes.
+- Keep every explanation under 25 words.
 Return only JSON in this shape:
-{"summary":"2-3 sentences of overall feedback","strengths":["1-3 things done well"],"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-4 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and developing ideas'}"],"corrected_text":""}`;
+{"summary":"2-3 sentences of overall feedback","strengths":["1-3 things done well"],"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-4 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and developing ideas'}"]}`;
 }
 
 function sentPrompt(text,lang){
