@@ -48,27 +48,30 @@ async function callGemini(prompt, image, level = 'low') {
   if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image } });
   let last;
   for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.2, thinkingConfig: thinking(model, level) }
-      })
-    });
-    if (r.ok) {
-      const d = await r.json();
-      const text = (d.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join('');
-      const m = text.match(/\{[\s\S]*\}/);
-      return JSON.parse(m ? m[0] : text);
+    for (const think of [thinking(model, level), null]) {
+      const gen = { responseMimeType: 'application/json', temperature: 0.2 };
+      if (think) gen.thinkingConfig = think;
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen })
+      });
+      if (r.ok) {
+        const d = await r.json();
+        const text = (d.candidates?.[0]?.content?.parts || []).filter(x => !x.thought).map(x => x.text || '').join('');
+        const m = text.match(/\{[\s\S]*\}/);
+        return JSON.parse(m ? m[0] : text);
+      }
+      last = { status: r.status, model, body: await r.text() };
+      // 400: sozlama mos kelmadi -> shu modelni thinkingConfig'siz qayta urinamiz
+      if (r.status !== 400) break;
     }
-    last = { status: r.status, body: await r.text() };
     // 404 = model nomi eskirgan, 429 = limit, 5xx = band: keyingi modelga o'tamiz
-    if (![400, 404, 429, 500, 503].includes(r.status)) break;
+    if (![400, 404, 429, 500, 503].includes(last.status)) break;
   }
   const e = new Error('gemini ' + last?.status);
   e.code = last?.status === 429 ? 'rate_limited' : 'error';
-  e.detail = last?.body?.slice(0, 300);
+  e.detail = (last?.model || '') + ' ' + (last?.body || '').slice(0, 300);
   throw e;
 }
 
@@ -91,6 +94,6 @@ export default async function handler(req, res) {
     res.status(200).json(out);
   } catch (e) {
     console.error(e.message, e.detail || '');
-    res.status(e.code === 'rate_limited' ? 429 : e.code === 'no_key' ? 500 : 502).json({ code: e.code || 'error', error: e.message });
+    res.status(e.code === 'rate_limited' ? 429 : e.code === 'no_key' ? 500 : 502).json({ code: e.code || 'error', error: e.message, detail: e.detail || String(e.message) });
   }
 }
