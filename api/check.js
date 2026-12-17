@@ -1,5 +1,5 @@
 // Writing Lab — server qismi. Gemini API kaliti faqat shu yerda (Vercel sozlamalarida) saqlanadi.
-const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.8-flash,gemini-3.5-flash,gemini-2.5-flash')
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.8-flash,gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite')
   .split(',').map(s => s.trim()).filter(Boolean);
 
 const LANG=l=>l==='en'?'simple, clear English':'Uzbek (Latin script), using simple words; put the English grammar term in brackets, e.g. "Artikl (article)"';
@@ -52,7 +52,7 @@ async function callGemini(prompt, image, level = 'low') {
   if (!key) { const e = new Error('no key'); e.code = 'no_key'; throw e; }
   const parts = [{ text: prompt }];
   if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image } });
-  let last;
+  let last; const tried = [];
   for (const model of MODELS) {
     for (const think of [thinking(model, level), null]) {
       const gen = { responseMimeType: 'application/json', temperature: 0.2 };
@@ -68,7 +68,7 @@ async function callGemini(prompt, image, level = 'low') {
         const m = text.match(/\{[\s\S]*\}/);
         return JSON.parse(m ? m[0] : text);
       }
-      last = { status: r.status, model, body: await r.text() };
+      last = { status: r.status, model, body: await r.text() }; tried.push(model + ':' + r.status);
       // 400: sozlama mos kelmadi -> shu modelni thinkingConfig'siz qayta urinamiz
       if (r.status !== 400) break;
     }
@@ -76,8 +76,8 @@ async function callGemini(prompt, image, level = 'low') {
     if (![400, 404, 429, 500, 503].includes(last.status)) break;
   }
   const e = new Error('gemini ' + last?.status);
-  e.code = last?.status === 429 ? 'rate_limited' : 'error';
-  e.detail = (last?.model || '') + ' ' + (last?.body || '').slice(0, 300);
+  e.code = tried.every(t => t.endsWith(':429') || t.endsWith(':404')) && tried.some(t => t.endsWith(':429')) ? 'rate_limited' : 'error';
+  e.detail = tried.join(', ') + ' | ' + (last?.body || '').slice(0, 200);
   throw e;
 }
 
@@ -87,7 +87,7 @@ async function openGeminiStream(prompt, image, level) {
   if (!key) { const e = new Error('no key'); e.code = 'no_key'; throw e; }
   const parts = [{ text: prompt }];
   if (image) parts.push({ inline_data: { mime_type: 'image/jpeg', data: image } });
-  let last;
+  let last; const tried = [];
   for (const model of MODELS) {
     for (const think of [thinking(model, level), null]) {
       const gen = { temperature: 0.2 };
@@ -98,14 +98,14 @@ async function openGeminiStream(prompt, image, level) {
         body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen })
       });
       if (r.ok) return r.body;
-      last = { status: r.status, model, body: await r.text() };
+      last = { status: r.status, model, body: await r.text() }; tried.push(model + ':' + r.status);
       if (r.status !== 400) break;
     }
     if (![400, 404, 429, 500, 503].includes(last.status)) break;
   }
   const e = new Error('gemini ' + last?.status);
-  e.code = last?.status === 429 ? 'rate_limited' : 'error';
-  e.detail = (last?.model || '') + ' ' + (last?.body || '').slice(0, 300);
+  e.code = tried.every(t => t.endsWith(':429') || t.endsWith(':404')) && tried.some(t => t.endsWith(':429')) ? 'rate_limited' : 'error';
+  e.detail = tried.join(', ') + ' | ' + (last?.body || '').slice(0, 200);
   throw e;
 }
 
