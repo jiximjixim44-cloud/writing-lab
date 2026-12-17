@@ -252,7 +252,7 @@ function renderEssay(n,d,text){
     :`<div class="item v" id="${x.id}"><span class="tag">${x.n}. ${esc(x.issue||'Lug\'at')}</span><div class="fix"><span class="bad">${esc(x.original)}</span><span class="arr">→</span><span class="good">${esc(x.better)}</span></div><p class="why">${esc(x.explanation)}</p></div>`;
   const li=a=>(a||[]).map(t=>`<li>${esc(t)}</li>`).join('');
   box.innerHTML=`<div class="res">
-    <div class="sum"><h3>Umumiy fikr</h3><div>${d.summary?esc(d.summary):(d.live?'<span class="spin" style="border-color:#f8cd76;border-right-color:transparent"></span>Xatolar chiqmoqda, umumiy fikr oxirida yoziladi…':'')}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
+    <div class="sum"><h3>Umumiy fikr</h3><div>${esc(d.summary)}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
     <div class="two">
       <div class="box"><h3>Matningizdagi xatolar</h3><div class="key"><span><mark class="g">qizil</mark> — grammatika (${G.length})</span><span><mark class="v">sariq</mark> — lug'at (${V.length})</span><span>Belgini bosing — izohi ochiladi</span></div><div class="text">${marked(text,[...G,...V])}</div></div>
       <div style="display:grid;gap:18px">
@@ -289,14 +289,6 @@ async function api(body){
   if(!r.ok)throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)};
   return d;
 }
-async function apiStream(body,onItem){
-  const r=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok){let d={};try{d=await r.json()}catch(x){}throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)}}
-  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
-  const line=l=>{l=l.trim();if(!l)return;let o;try{o=JSON.parse(l)}catch(x){return}if(o.type==='error')throw{code:o.code||'error',detail:o.detail};onItem(o)};
-  while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1)}}
-  line(buf);
-}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('img'));im.src=u})}
 function failMsg(e){
   if(e?.code==='rate_limited')return 'Hozir so\'rovlar ko\'p. Bir oz kutib, qayta urinib ko\'ring.';
@@ -306,7 +298,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · birinchi natijalar bir necha soniyada chiqadi':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–40 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
@@ -315,19 +307,9 @@ async function checkEssay(n){
   busy(n,btn,true);
   try{
     const image=img?await shrink(img):null;
-    const d={grammar:[],vocabulary:[],strengths:[],task_tips:[],summary:'',live:true};
-    let first=true,raf=0;S['t'+n]=text;
-    const paint=()=>{raf=0;renderEssay(n,d,text);if(first){first=false;$('res'+n).scrollIntoView({behavior:'smooth',block:'start'})}};
-    await apiStream({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image},o=>{
-      if(o.type==='grammar')d.grammar.push(o);else if(o.type==='vocabulary')d.vocabulary.push(o);
-      else if(o.type==='summary')d.summary=o.text;else if(o.type==='strength')d.strengths.push(o.text);else if(o.type==='tip')d.task_tips.push(o.text);
-      else return;
-      if(!raf)raf=requestAnimationFrame(paint);
-    });
-    if(raf)cancelAnimationFrame(raf);
-    d.live=false;S['r'+n]=d;clearStatus(n);
-    if(!d.grammar.length&&!d.vocabulary.length&&!d.summary)throw{code:'error',detail:'bo\'sh javob'};
-    renderEssay(n,d,text);if(first)$('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
+    const d=await api({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image});
+    S['r'+n]=d;S['t'+n]=text;clearStatus(n);renderEssay(n,d,text);
+    $('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){status(n,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(n,btn,false);if($('st'+n).classList.contains('wait'))clearStatus(n)}
 }
