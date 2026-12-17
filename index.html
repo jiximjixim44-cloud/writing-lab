@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Writing Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1229);--card:light-dark(#fff,#151c3b);--ink:light-dark(#141a33,#eef0fa);--mute:light-dark(#5b6280,#a7aecb);--line:light-dark(#e4e2da,#273058);--blue:light-dark(#1b2a6b,#8fa2ff);--band:#1b2a6b;--red:light-dark(#d7263d,#ff6b7d);--redbg:light-dark(#fde8eb,#3a1622);--hl:light-dark(#ffe58a,#6b5a12);--ok:light-dark(#137a4b,#5ad39a);--okbg:light-dark(#e3f5ec,#123526)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+h1,h2,h3{line-height:1.1;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+.top{display:flex;align-items:center;gap:14px;padding:14px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:1 1 260px}
+.brand b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.brand small{display:block;font-size:13px;opacity:.8}
+.tg{color:#fff;text-decoration:none;font-size:14px;border:1px solid #ffffff55;border-radius:999px;padding:8px 14px}
+.hero{padding:26px 20px 0}
+.hero h1{font-size:clamp(30px,5vw,48px);font-weight:800;letter-spacing:-.02em;max-width:18ch}
+.hero p{margin:10px 0 22px;font-size:17px;opacity:.88;max-width:60ch}
+.tabs{display:flex;gap:6px;padding:0 20px;overflow-x:auto}
+.tabs button{border:0;background:#ffffff1a;color:#fff;padding:12px 20px;border-radius:12px 12px 0 0;font-weight:600;min-height:48px;flex:none}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#fff"/><text x="26" y="33" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="800" font-size="20" fill="#1b2a6b">WL</text><path d="M12 40 l6 4 l10-9" stroke="#d7263d" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Writing Lab</b><small>Teacher Mukhammadkhuja Shokirov</small></div>
+    </div>
+    <a class="tg" href="https://t.me/khujaIelts">Telegram: @khujaIelts</a>
+  </div>
+  <div class="wrap hero">
+    <h1>Yozganingizni yuboring — xatolaringizni ko'ring</h1>
+    <p>IELTS Writing Task 1 va Task 2 uchun grammatika va lug'at bo'yicha feedback: xato qayerda, to'g'ri varianti qanday va nima uchun xato.</p>
+  </div>
+  <div class="wrap tabs" role="tablist">
+    <button role="tab" id="tb-t1" data-t="t1" aria-selected="false">Task 1</button>
+    <button role="tab" id="tb-t2" data-t="t2" aria-selected="true">Task 2</button>
+    <button role="tab" id="tb-s" data-t="s" aria-selected="false">Gap tekshirish</button>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 40px}
+.panel{display:none}.panel.on{display:block}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+label{display:block;font-weight:600;margin:0 0 6px}
+textarea,select,input[type=file]{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px}
+textarea{resize:vertical;line-height:1.65}
+.f{margin-bottom:18px}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.hint{font-size:14px;color:var(--mute)}
+.wc b{color:var(--ink)}
+.wc.low b{color:var(--red)}
+.go{background:var(--red);color:#fff;border:0;border-radius:12px;padding:14px 26px;font-weight:700;font-size:17px;min-height:52px}
+.go:disabled{opacity:.6;cursor:wait}
+.ghost{background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;font-size:14px}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ctl select{width:auto;min-height:48px}
+.sample{font-size:13px;color:var(--mute);margin:6px 0 0}
+.status{margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--redbg);display:none}
+.status.on{display:block}
+.status.wait{background:light-dark(#eef1ff,#1d2550)}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--blue);border-right-color:transparent;border-radius:50%;animation:r 1s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes r{to{transform:rotate(1turn)}}
+</style>
+<main class="wrap">
+
+<section class="panel" id="p-t1" role="tabpanel">
+  <div class="box">
+    <div class="f"><label for="q1">Savol (Task 1 topshirig'i)</label><textarea id="q1" rows="3" placeholder="The chart below shows ... Summarise the information by selecting and reporting the main features, and make comparisons where relevant."></textarea></div>
+    <div class="f" id="imgf"><label for="img1">Grafik yoki diagramma rasmi (ixtiyoriy)</label><input type="file" id="img1" accept="image/png,image/jpeg,image/webp,image/gif"><div class="hint">Rasm bo'lsa, ma'lumotlar to'g'ri yozilganini ham tekshiradi.</div></div>
+    <div class="f"><label for="e1">Javobingiz</label><textarea id="e1" rows="12" placeholder="Javobingizni shu yerga yozing yoki qo'ying..."></textarea></div>
+    <div class="row">
+      <div class="hint wc" id="wc1">So'zlar: <b>0</b> · tavsiya: kamida 150</div>
+      <div class="ctl">
+        <select id="lang1" aria-label="Tushuntirish tili"><option value="uz">Tushuntirish: O'zbekcha</option><option value="en">Explanations: English</option></select>
+        <button class="go" id="go1">Feedback olish</button>
+      </div>
+    </div>
+    <div class="status" id="st1"></div>
+  </div>
+  <div id="res1"></div>
+</section>
+
+<section class="panel on" id="p-t2" role="tabpanel">
+  <div class="box">
+    <div class="f"><label for="q2">Savol (Task 2 topshirig'i)</label><textarea id="q2" rows="3">Some people believe that children should start learning a foreign language at primary school rather than secondary school. To what extent do you agree or disagree?</textarea></div>
+    <div class="f"><label for="e2">Javobingiz</label><textarea id="e2" rows="12">Nowadays, many people thinks that children must to learn foreign language in primary school. In my opinion, I am totally agree with this idea because there are many advantages.
+
+Firstly, young childrens can learn languages more easy than adults. Their brain is very flexible and they can remember new words quickly. For example, my little brother start learning English when he was six and now he speak very good.
+
+Secondly, learning a language early give students more time for practise. If they begin in primary school, they will have a lot of years to improve their skills before they go to university.
+
+In conclusion, I strongly believe that children should learn foreign languages at primary school because it is more easier for them and they will have more time.</textarea>
+      <p class="sample">Namuna matn — o'z javobingizni qo'ying. <button class="ghost" id="clr2" style="padding:4px 10px;min-height:32px">Tozalash</button></p>
+    </div>
+    <div class="row">
+      <div class="hint wc" id="wc2">So'zlar: <b>0</b> · tavsiya: kamida 250</div>
+      <div class="ctl">
+        <select id="lang2" aria-label="Tushuntirish tili"><option value="uz">Tushuntirish: O'zbekcha</option><option value="en">Explanations: English</option></select>
+        <button class="go" id="go2">Feedback olish</button>
+      </div>
+    </div>
+    <div class="status" id="st2"></div>
+  </div>
+  <div id="res2"></div>
+</section>
+
+<section class="panel" id="p-s" role="tabpanel">
+  <div class="box">
+    <h2 style="font-size:26px;margin-bottom:6px">Gapingizni tekshiring</h2>
+    <p class="hint" style="margin:0 0 16px">Boshlovchilar uchun: bitta yoki bir nechta gap yozing. Xatosini topib, to'g'ri variantini va sababini oddiy tilda tushuntiradi.</p>
+    <div class="f"><label for="s">Gap(lar)</label><textarea id="s" rows="4" placeholder="Masalan: She go to school every day.">My sister like play football with her friends.</textarea></div>
+    <div class="row">
+      <div class="hint">Bir vaqtda 5 tagacha gap.</div>
+      <div class="ctl">
+        <select id="lang3" aria-label="Tushuntirish tili"><option value="uz">Tushuntirish: O'zbekcha</option><option value="en">Explanations: English</option></select>
+        <button class="go" id="go3">Tekshirish</button>
+      </div>
+    </div>
+    <div class="status" id="st3"></div>
+  </div>
+  <div id="res3"></div>
+</section>
+
+</main>
+
+<style>
+.res{margin-top:22px;display:grid;gap:18px}
+.res h3{font-size:20px;margin-bottom:12px}
+.sum{background:var(--band);color:#fff;border-radius:18px;padding:22px}
+.sum h3{color:#fff}
+.sum ul{margin:10px 0 0;padding-left:20px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.text{white-space:pre-wrap;font-size:17px;line-height:1.9}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-bottom:12px}
+mark{background:none;color:inherit;cursor:pointer;border-radius:3px}
+mark.g{text-decoration:underline wavy var(--red) 2px;text-underline-offset:4px;background:var(--redbg)}
+mark.v{background:var(--hl)}
+mark sup{font-size:11px;font-weight:700;color:var(--red);margin-left:2px}
+mark.v sup{color:var(--blue)}
+.list{display:grid;gap:12px}
+.item{border:1px solid var(--line);border-left:5px solid var(--red);border-radius:12px;padding:14px 16px;background:var(--card);scroll-margin-top:20px}
+.item.v{border-left-color:#e0b21a}
+.item.flash{box-shadow:0 0 0 3px var(--red)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--redbg);color:var(--red);margin-bottom:8px}
+.item.v .tag{background:var(--hl);color:var(--ink)}
+.fix{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:16px}
+.bad{color:var(--red);text-decoration:line-through}
+.good{color:var(--ok);font-weight:600;background:var(--okbg);padding:0 6px;border-radius:6px}
+.arr{color:var(--mute)}
+.why{margin:8px 0 0;color:var(--mute);font-size:15px}
+.none{color:var(--mute);font-size:15px}
+.tips{margin:0;padding-left:20px}
+.tips li{margin-bottom:6px}
+del{color:var(--red);text-decoration:line-through;background:var(--redbg)}
+ins{color:var(--ok);text-decoration:none;background:var(--okbg);font-weight:600}
+.cc{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center;justify-content:space-between}
+.sc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.ok{display:inline-block;background:var(--okbg);color:var(--ok);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
+.no{display:inline-block;background:var(--redbg);color:var(--red);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
+.sl{font-size:18px;margin:10px 0 4px}
+.mean{font-size:15px;color:var(--mute);margin-top:6px}
+footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--mute);font-size:14px}
+footer a{color:var(--blue)}
+</style>
+
+<footer><div class="wrap row"><span>© Writing Lab · Teacher Mukhammadkhuja Shokirov · Telegram: @Mukhammad_5000</span><span>Feedback sun'iy intellekt yordamida tayyorlanadi — ustoz bilan ham ko'rib chiqing.</span></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={tab:'t2',r1:null,t1:'',r2:null,t2:'',r3:null};
+const ids=['q1','e1','q2','e2','s','lang1','lang2','lang3'];
+
+
+function setTab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t))}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
+
+const wcount=t=>(t.trim().match(/\S+/g)||[]).length;
+function wc(n,min){const el=$('wc'+n),c=wcount($('e'+n).value);el.querySelector('b').textContent=c;el.classList.toggle('low',c>0&&c<min)}
+$('e1').addEventListener('input',()=>{wc(1,150);save()});
+$('e2').addEventListener('input',()=>{wc(2,250);save()});
+$('clr2').addEventListener('click',()=>{$('e2').value='';$('q2').value='';wc(2,250);$('q2').focus()});
+function save(){try{localStorage.setItem('wl-draft',JSON.stringify({e1:$('e1').value,e2:$('e2').value,q1:$('q1').value,q2:$('q2').value}))}catch(e){}}
+['q1','q2'].forEach(i=>$(i).addEventListener('input',save));
+
+function status(n,msg,wait){const s=$('st'+n);s.className='status on'+(wait?' wait':'');s.innerHTML=msg}
+function clearStatus(n){$('st'+n).className='status'}
+
+function marked(text,items){
+  const found=[];
+  items.forEach(it=>{
+    const o=(it.o||'').trim();if(!o)return;
+    let i=-1,from=0;
+    while(true){i=text.indexOf(o,from);if(i<0){i=text.toLowerCase().indexOf(o.toLowerCase(),from)}if(i<0)break;
+      if(!found.some(f=>i<f.e&&i+o.length>f.s))break;from=i+1;}
+    if(i>=0&&!found.some(f=>i<f.e&&i+o.length>f.s))found.push({s:i,e:i+o.length,...it});
+  });
+  found.sort((a,b)=>a.s-b.s);
+  let h='',p=0;
+  found.forEach(f=>{h+=esc(text.slice(p,f.s))+`<mark class="${f.k}" data-to="${f.id}">${esc(text.slice(f.s,f.e))}<sup>${f.n}</sup></mark>`;p=f.e});
+  return h+esc(text.slice(p));
+}
+
+function diff(a,b){
+  const tok=s=>s.match(/\n+|[^\s]+/g)||[];
+  const A=tok(a),B=tok(b),n=A.length,m=B.length;
+  if(n*m>600000)return esc(b);
+  const D=new Uint16Array((n+1)*(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i*(m+1)+j]=A[i]===B[j]?D[(i+1)*(m+1)+j+1]+1:Math.max(D[(i+1)*(m+1)+j],D[i*(m+1)+j+1]);
+  const out=[];let i=0,j=0;
+  const put=(t,c)=>{if(/^\n/.test(t)){out.push(c==='del'?'':t.replace(/\n/g,'<br>'));return}out.push(c?`<${c}>${esc(t)}</${c}> `:esc(t)+' ')};
+  while(i<n&&j<m){if(A[i]===B[j]){put(A[i]);i++;j++}else if(D[(i+1)*(m+1)+j]>=D[i*(m+1)+j+1]){put(A[i],'del');i++}else{put(B[j],'ins');j++}}
+  while(i<n)put(A[i++],'del');while(j<m)put(B[j++],'ins');
+  return out.join('').replace(/<\/del> <del>/g,' ').replace(/<\/ins> <ins>/g,' ');
+}
+
+function renderEssay(n,d,text){
+  const box=$('res'+n);if(!d){box.innerHTML='';return}
+  const G=(d.grammar||[]).map((g,i)=>({k:'g',id:`g${n}-${i}`,n:i+1,o:g.original,...g}));
+  const V=(d.vocabulary||[]).map((v,i)=>({k:'v',id:`v${n}-${i}`,n:'L'+(i+1),o:v.original,...v}));
+  const card=(x)=>x.k==='g'
+    ?`<div class="item" id="${x.id}"><span class="tag">${x.n}. ${esc(x.rule||'Grammatika')}</span><div class="fix"><span class="bad">${esc(x.original)}</span><span class="arr">→</span><span class="good">${esc(x.corrected)}</span></div><p class="why">${esc(x.explanation)}</p></div>`
+    :`<div class="item v" id="${x.id}"><span class="tag">${x.n}. ${esc(x.issue||'Lug\'at')}</span><div class="fix"><span class="bad">${esc(x.original)}</span><span class="arr">→</span><span class="good">${esc(x.better)}</span></div><p class="why">${esc(x.explanation)}</p></div>`;
+  const li=a=>(a||[]).map(t=>`<li>${esc(t)}</li>`).join('');
+  box.innerHTML=`<div class="res">
+    <div class="sum"><h3>Umumiy fikr</h3><div>${esc(d.summary)}</div>${d.strengths?.length?`<ul>${li(d.strengths)}</ul>`:''}</div>
+    <div class="two">
+      <div class="box"><h3>Matningizdagi xatolar</h3><div class="key"><span><mark class="g">qizil</mark> — grammatika (${G.length})</span><span><mark class="v">sariq</mark> — lug'at (${V.length})</span><span>Belgini bosing — izohi ochiladi</span></div><div class="text">${marked(text,[...G,...V])}</div></div>
+      <div style="display:grid;gap:18px">
+        <div class="box"><h3>Grammatika xatolari</h3><div class="list">${G.map(card).join('')||'<p class="none">Grammatika xatosi topilmadi.</p>'}</div></div>
+        <div class="box"><h3>Lug'at (vocabulary)</h3><div class="list">${V.map(card).join('')||'<p class="none">Lug\'at bo\'yicha xato topilmadi.</p>'}</div></div>
+      </div>
+    </div>
+    ${d.task_tips?.length?`<div class="box"><h3>Task ${n} bo'yicha maslahatlar</h3><ul class="tips">${li(d.task_tips)}</ul></div>`:''}
+    <div class="box"><div class="cc"><h3 style="margin:0">Tuzatilgan versiya</h3><div class="ctl"><button class="ghost" data-view="diff">O'zgarishlar bilan</button><button class="ghost" data-view="clean">Toza matn</button><button class="ghost" data-copy>Nusxa olish</button></div></div><div class="text" data-out></div></div>
+  </div>`;
+  const out=box.querySelector('[data-out]'),fixed=d.corrected_text||'';
+  const show=v=>{out.innerHTML=v==='diff'?diff(text,fixed):esc(fixed);box.querySelectorAll('[data-view]').forEach(b=>b.style.borderColor=b.dataset.view===v?'var(--red)':'')};
+  show('diff');
+  box.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
+  box.querySelector('[data-copy]').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(fixed);e.target.textContent='Nusxa olindi'}catch(x){e.target.textContent='Nusxa olinmadi'}});
+  box.querySelectorAll('mark[data-to]').forEach(m=>m.addEventListener('click',()=>{const c=$(m.dataset.to);if(!c)return;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1400)}));
+}
+
+function renderSent(d){
+  const box=$('res3');if(!d){box.innerHTML='';return}
+  box.innerHTML=`<div class="res">${(d.sentences||[]).map(s=>{
+    const items=(s.mistakes||[]).map((m,i)=>({k:'g',id:'x',n:i+1,o:m.wrong}));
+    return `<div class="sc">${s.is_correct?'<span class="ok">To\'g\'ri!</span>':'<span class="no">Xato bor</span>'}
+      <div class="sl">${s.is_correct?esc(s.original):marked(s.original,items)}</div>
+      ${s.is_correct?'':`<div class="sl"><span class="good">${esc(s.corrected)}</span></div>`}
+      ${(s.mistakes||[]).map((m,i)=>`<div class="item" style="margin-top:10px"><span class="tag">${i+1}</span><div class="fix"><span class="bad">${esc(m.wrong)}</span><span class="arr">→</span><span class="good">${esc(m.right)}</span></div><p class="why">${esc(m.explanation)}</p></div>`).join('')}
+      ${s.meaning_uz?`<div class="mean">Ma'nosi: ${esc(s.meaning_uz)}</div>`:''}</div>`}).join('')}
+    ${d.tip?`<div class="sum"><h3>Maslahat</h3><div>${esc(d.tip)}</div></div>`:''}</div>`;
+}
+
+async function api(body){
+  const r=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let d={};try{d=await r.json()}catch(x){}
+  if(!r.ok)throw{code:d.code||'error',message:d.error};
+  return d;
+}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('img'));im.src=u})}
+function failMsg(e){
+  if(e?.code==='rate_limited')return 'Hozir so\'rovlar ko\'p. Bir oz kutib, qayta urinib ko\'ring.';
+  if(e?.code==='no_key')return 'Sayt sozlanmagan: GEMINI_API_KEY qo\'shilmagan.';
+  if(e?.code==='too_long')return 'Matn juda uzun. 1000 so\'zdan oshmasin.';
+  return 'Tekshirib bo\'lmadi. Qayta urinib ko\'ring.';
+}
+
+let timer;
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s',true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+
+async function checkEssay(n){
+  const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
+  if(wcount(text)<20){status(n,'Kamida 20 so\'zli matn yozing.');return}
+  const img=n===1?$('img1').files[0]:null;
+  busy(n,btn,true);
+  try{
+    const image=img?await shrink(img):null;
+    const d=await api({kind:'essay',task:n,q,text,lang:$('lang'+n).value,image});
+    S['r'+n]=d;S['t'+n]=text;clearStatus(n);renderEssay(n,d,text);
+    $('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){status(n,esc(failMsg(e)))}
+  finally{busy(n,btn,false);if($('st'+n).classList.contains('wait'))clearStatus(n)}
+}
+async function checkSent(){
+  const text=$('s').value.trim(),btn=$('go3');
+  if(!text){status(3,'Avval gap yozing.');return}
+  busy(3,btn,true);
+  try{const d=await api({kind:'sentence',text,lang:$('lang3').value});S.r3=d;clearStatus(3);renderSent(d)}
+  catch(e){status(3,esc(failMsg(e)))}
+  finally{busy(3,btn,false);if($('st3').classList.contains('wait'))clearStatus(3)}
+}
+$('go1').addEventListener('click',()=>checkEssay(1));
+$('go2').addEventListener('click',()=>checkEssay(2));
+$('go3').addEventListener('click',checkSent);
+$('s').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))checkSent()});
+
+function start(d){
+  try{const dr=JSON.parse(localStorage.getItem('wl-draft')||'null');if(dr&&!d.f)for(const k in dr)if(dr[k])$(k).value=dr[k]}catch(e){}
+  if(d.f)for(const k in d.f)if($(k))$(k).value=d.f[k];
+  setTab(S.tab);wc(1,150);wc(2,250);
+  if(S.r1)renderEssay(1,S.r1,S.t1);if(S.r2)renderEssay(2,S.r2,S.t2);if(S.r3)renderSent(S.r3);
+}
+start({});
+}
+</script>
+</body>
+</html>
