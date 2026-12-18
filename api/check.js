@@ -14,7 +14,7 @@ function thinking(model, level) {
   return { thinkingLevel: level };
 }
 
-async function callGemini(prompt, image, level = 'low', models = MODELS) {
+async function callGemini(prompt, image, level = 'low', models = MODELS, signal) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) { const e = new Error('no key'); e.code = 'no_key'; throw e; }
   const parts = [{ text: prompt }];
@@ -27,7 +27,8 @@ async function callGemini(prompt, image, level = 'low', models = MODELS) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen })
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: gen }),
+        signal
       });
       if (r.ok) {
         const d = await r.json();
@@ -48,6 +49,27 @@ async function callGemini(prompt, image, level = 'low', models = MODELS) {
   throw e;
 }
 
+// Poyga: bir vaqtda ikki model guruhiga yuboramiz, qaysi biri birinchi javob bersa o'sha olinadi.
+// Har bir modelning tekin limiti alohida, shuning uchun bu limitni ikki baravar tez tugatmaydi.
+async function race(prompt, image, level, groups) {
+  const ctrls = groups.map(() => new AbortController());
+  const runs = groups.map((g, i) => callGemini(prompt, image, level, g, ctrls[i].signal).then(v => {
+    ctrls.forEach((c, j) => { if (j !== i) c.abort(); });
+    return v;
+  }));
+  try { return await Promise.any(runs); }
+  catch (agg) {
+    const errs = (agg.errors || []).filter(e => e && e.name !== 'AbortError');
+    const limited = errs.length && errs.every(e => e.code === 'rate_limited');
+    const e = new Error('gemini');
+    e.code = limited ? 'rate_limited' : (errs[0]?.code || 'error');
+    e.detail = errs.map(x => x.detail || x.message).join(' || ');
+    throw e;
+  }
+}
+const FAST = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const STRONG = MODELS.filter(m => !FAST.includes(m));
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
@@ -58,11 +80,11 @@ export default async function handler(req, res) {
     if (wc(text) > 1000) return res.status(400).json({ code: 'too_long', error: 'too long' });
     let out;
     if (b.kind === 'sentence') {
-      out = await callGemini(sentPrompt(text.slice(0, 1500), lang), null, 'minimal', SENT_MODELS);
+      out = await race(sentPrompt(text.slice(0, 1500), lang), null, 'minimal', [FAST, STRONG]);
     } else {
       const task = b.task === 1 ? 1 : 2;
       const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
-      out = await callGemini(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal');
+      out = await race(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal', [STRONG, FAST]);
     }
     res.status(200).json(out);
   } catch (e) {
