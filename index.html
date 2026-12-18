@@ -376,7 +376,14 @@ async function apiStream(body,onItem){
   line(buf);
 }
 // Insho natijalari birma-bir keladi
-async function essayStream(body,onItem){return apiStream({...body,stream:true},onItem)}
+async function essayStream(body,onItem){
+  const d=await check(body);
+  (d.grammar||[]).forEach(g=>onItem({type:'grammar',...g}));
+  (d.vocabulary||[]).forEach(v=>onItem({type:'vocabulary',...v}));
+  if(d.summary)onItem({type:'summary',text:d.summary});
+  (d.strengths||[]).forEach(t=>onItem({type:'strength',text:t}));
+  (d.task_tips||[]).forEach(t=>onItem({type:'tip',text:t}));
+}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('img'));im.src=u})}
 function failMsg(e){
   if(e?.code==='rate_limited')return 'Umumiy bepul limit band. Bir oz kutib qayta urinib ko\'ring yoki tepadagi "Hisob bilan ulash" orqali Claude hisobingiz bilan kiring.';
@@ -389,7 +396,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · natijalar tayyor bo\'lishi bilan birma-bir chiqadi':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–30 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
