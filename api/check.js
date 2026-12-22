@@ -4,7 +4,7 @@ const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.8-flash,gemini-3.5-flash,g
 // Oddiy gap uchun eng tez model birinchi
 const SENT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', ...MODELS];
 
-import { essayPrompt, sentPrompt, translatePrompt } from '../prompts.js';
+import { essayPrompt, essayPromptPart, sentPrompt, translatePrompt } from '../prompts.js';
 
 const wc = t => (String(t).trim().match(/\S+/g) || []).length;
 
@@ -86,7 +86,15 @@ export default async function handler(req, res) {
     } else {
       const task = b.task === 1 ? 1 : 2;
       const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
-      out = await race(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal', [STRONG, FAST]);
+      const q = String(b.q || '').slice(0, 2000), lv = process.env.THINKING || 'minimal';
+      // Ikki qism parallel: grammatika va qolgani. Har biri qisqaroq javob yozadi, shuning uchun tezroq tugaydi.
+      const [g, r] = await Promise.allSettled([
+        race(essayPromptPart(task, q, text, lang, !!image, 'g'), image, lv, [STRONG, FAST]),
+        race(essayPromptPart(task, q, text, lang, !!image, 'r'), image, lv, [FAST, STRONG])
+      ]);
+      if (g.status === 'rejected' && r.status === 'rejected') throw g.reason;
+      if (g.status === 'rejected') out = await race(essayPrompt(task, q, text, lang, !!image), image, lv, [STRONG, FAST]);
+      else out = { summary: '', strengths: [], vocabulary: [], task_tips: [], ...(r.status === 'fulfilled' ? r.value : {}), grammar: g.value.grammar || [] };
     }
     res.status(200).json(out);
   } catch (e) {

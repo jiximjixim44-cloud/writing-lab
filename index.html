@@ -489,6 +489,8 @@ async function doTr(){
 $('go4').addEventListener('click',doTr);
 $('trIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))doTr()});
 $('trDir').addEventListener('change',()=>{$('trIn').placeholder=$('trDir').value==='uz-en'?'Masalan: Men har kuni ertalab maktabga boraman.':'Masalan: I usually get up early and have breakfast with my family.'});
+// Serverni oldindan uyg'otamiz: birinchi tekshiruv kutmasdan boshlanadi
+try{fetch('/api/check',{method:'GET'}).catch(()=>{})}catch(e){}
 $('go1').addEventListener('click',()=>checkEssay(1));
 $('go2').addEventListener('click',()=>checkEssay(2));
 $('go3').addEventListener('click',checkSent);

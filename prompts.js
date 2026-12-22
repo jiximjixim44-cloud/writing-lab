@@ -72,3 +72,12 @@ Rules:
 Return only JSON:
 {"translation":"","literal":"","note":"","words":[{"en":"","pos":"","uz":"","form":"","example":"","example_uz":""}]}`;
 }
+
+// Tezlik uchun insho ikki qismga bo'linib, parallel tekshiriladi:
+// 'g' — faqat grammatika, 'r' — lug'at, umumiy fikr, kuchli tomonlar va maslahatlar
+export function essayPromptPart(task,q,text,lang,hasImg,part){
+  const base=essayPrompt(task,q,text,lang,hasImg);
+  const head=base.slice(0,base.indexOf('Return only JSON in this shape:'));
+  if(part==='g')return `IMPORTANT: in this request report ONLY grammar mistakes. Vocabulary, summary and tips are handled by another request — do not include them.\n\n${head}Return only JSON in this shape:\n{"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}]}`;
+  return `IMPORTANT: in this request do NOT list grammar mistakes — another request handles grammar. Report only vocabulary problems, plus the summary, strengths and tips.\n\n${head}Return only JSON in this shape:\n{"summary":"2 short sentences of overall feedback","strengths":["1-2 things done well"],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-3 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and idea development'}"]}`;
+}
