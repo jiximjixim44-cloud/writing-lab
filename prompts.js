@@ -55,3 +55,20 @@ Return only JSON:
 }
 
 
+
+// Tarjima: boshlovchilar uchun tabiiy tarjima + so'zlar lug'ati
+export function translatePrompt(text,dir){
+  const toUz=dir!=='uz-en';
+  const src=toUz?'English':'Uzbek',dst=toUz?'Uzbek (Latin script)':'English';
+  return `You are a friendly, expert English teacher for Uzbek beginner learners (A1-B1). Translate the text from ${src} into ${dst}.
+Text: """${text}"""
+
+Rules:
+- "translation": a NATURAL, fluent ${dst} translation that a native speaker would really say — not word-for-word. Keep the meaning exact. Use correct Uzbek Latin spelling (o', g', sh, ch) and natural word order.
+- "literal": a short word-for-word version only if it differs noticeably from the natural one, otherwise "".
+- "note": ONE short sentence in Uzbek explaining the most useful difference between the two languages here (word order, tense, article, idiom). Empty if nothing useful.
+- "words": the important English words and phrases from the text (skip a, an, the, to, is, are, simple pronouns), at most 12, in text order. For each: "en" (the English word or phrase in its base form, e.g. "go" for "went"), "pos" (Uzbek part of speech: ot, fe'l, sifat, ravish, olmosh, predlog, bog'lovchi, ibora), "uz" (its exact meaning IN THIS TEXT, in Uzbek), "form" (if the text uses a changed form, e.g. "went — go ning o'tgan zamoni", else ""), "example" (a very simple new English sentence with it) and "example_uz" (its natural Uzbek translation).
+- If the text is a single word, give its main 2-3 meanings as separate items in "words" and put the most common meaning in "translation".
+Return only JSON:
+{"translation":"","literal":"","note":"","words":[{"en":"","pos":"","uz":"","form":"","example":"","example_uz":""}]}`;
+}

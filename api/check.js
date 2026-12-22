@@ -4,7 +4,7 @@ const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.8-flash,gemini-3.5-flash,g
 // Oddiy gap uchun eng tez model birinchi
 const SENT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', ...MODELS];
 
-import { essayPrompt, sentPrompt } from '../prompts.js';
+import { essayPrompt, sentPrompt, translatePrompt } from '../prompts.js';
 
 const wc = t => (String(t).trim().match(/\S+/g) || []).length;
 
@@ -79,7 +79,9 @@ export default async function handler(req, res) {
     if (!text.trim()) return res.status(400).json({ code: 'empty', error: 'empty' });
     if (wc(text) > 1000) return res.status(400).json({ code: 'too_long', error: 'too long' });
     let out;
-    if (b.kind === 'sentence') {
+    if (b.kind === 'translate') {
+      out = await race(translatePrompt(text.slice(0, 2000), b.dir === 'uz-en' ? 'uz-en' : 'en-uz'), null, 'minimal', [STRONG, FAST]);
+    } else if (b.kind === 'sentence') {
       out = await race(sentPrompt(text.slice(0, 1500), lang), null, 'minimal', [FAST, STRONG]);
     } else {
       const task = b.task === 1 ? 1 : 2;

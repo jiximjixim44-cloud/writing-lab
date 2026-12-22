@@ -80,6 +80,7 @@ dialog::backdrop{background:#020627b3}
     <button role="tab" id="tb-t1" data-t="t1" aria-selected="false">Task 1</button>
     <button role="tab" id="tb-t2" data-t="t2" aria-selected="true">Task 2</button>
     <button role="tab" id="tb-s" data-t="s" aria-selected="false">Gap tekshirish</button>
+    <button role="tab" id="tb-tr" data-t="tr" aria-selected="false">Tarjima</button>
   </div>
 </header>
 
@@ -162,6 +163,23 @@ textarea{resize:vertical;line-height:1.65}
   <div id="res3"></div>
 </section>
 
+<section class="panel" id="p-tr" role="tabpanel">
+  <div class="box">
+    <h2 style="font-size:26px;margin-bottom:6px">Tarjima va so'z ma'nolari</h2>
+    <p class="hint" style="margin:0 0 16px">So'z, gap yoki kichik matn yozing. Tabiiy tarjimasi, har bir muhim so'zning ma'nosi va misollari chiqadi.</p>
+    <div class="f"><label for="trIn">Matn</label><textarea id="trIn" rows="4" placeholder="Masalan: I usually get up early and have breakfast with my family."></textarea></div>
+    <div class="row">
+      <div class="hint">2000 belgigacha.</div>
+      <div class="ctl">
+        <select id="trDir" aria-label="Tarjima yo'nalishi"><option value="en-uz">Inglizcha → O'zbekcha</option><option value="uz-en">O'zbekcha → Inglizcha</option></select>
+        <button class="go" id="go4">Tarjima qilish</button>
+      </div>
+    </div>
+    <div class="status" id="st4"></div>
+  </div>
+  <div id="res4"></div>
+</section>
+
 </main>
 
 <style>
@@ -169,6 +187,20 @@ textarea{resize:vertical;line-height:1.65}
 .res h3{font-size:20px;margin-bottom:12px}
 .sum{background:var(--band);color:#fff;border-radius:18px;padding:22px}
 .sum h3{color:#fff}
+.trb{background:var(--band);color:#fff;border-radius:18px;padding:22px}
+.trb .lbl{font-size:13px;color:var(--gold);font-weight:600;margin-bottom:6px}
+.trb .big{font-size:clamp(20px,2.6vw,26px);line-height:1.45;font-weight:600}
+.trb .lit{margin-top:14px;font-size:15px;opacity:.8}
+.trb .ghost{color:#fff;border-color:#ffffff44}
+.trnote{display:flex;gap:10px;align-items:flex-start;background:var(--hl);color:var(--ink);border-radius:14px;padding:14px 16px;font-size:15px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.wc2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;border-top:4px solid var(--gold)}
+.wc2 .w{font-size:19px;font-weight:700}
+.wc2 .pos{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;background:light-dark(#eef1ff,#1d2550);margin-left:6px;vertical-align:3px}
+.wc2 .m{font-size:16px;margin:6px 0 4px;color:var(--ok);font-weight:600}
+.wc2 .fm{font-size:13px;color:var(--mute)}
+.wc2 .ex{margin-top:8px;font-size:14px;border-top:1px dashed var(--line);padding-top:8px}
+.wc2 .ex i{display:block;color:var(--mute)}
 .sumh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .sumh h3{margin:0}
 .sum .ghost{color:#fff;border-color:#ffffff44}
@@ -396,7 +428,7 @@ function failMsg(e){
 }
 
 let timer;
-function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>Tekshirilmoqda… <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–30 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
+function busy(n,btn,on){btn.disabled=on;clearInterval(timer);if(on){let t=0;status(n,'<span class="spin"></span>'+(n===4?'Tarjima qilinmoqda…':'Tekshirilmoqda…')+' <span id="sec'+n+'">0</span> s'+(n<3?' · odatda 20–30 soniya, sahifani yopmang':''),true);timer=setInterval(()=>{const el=$('sec'+n);if(el)el.textContent=++t},1000)}}
 
 async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
@@ -433,6 +465,30 @@ async function checkSent(){
   catch(e){status(3,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(3,btn,false);if($('st3').classList.contains('wait'))clearStatus(3)}
 }
+// ---- Tarjima ----
+function renderTr(d,src){
+  const box=$('res4');if(!d){box.innerHTML='';return}
+  const words=(d.words||[]).map(w=>`<div class="wc2"><div><span class="w">${esc(w.en)}</span>${w.pos?`<span class="pos">${esc(w.pos)}</span>`:''}</div><div class="m">${esc(w.uz)}</div>${w.form?`<div class="fm">${esc(w.form)}</div>`:''}${w.example?`<div class="ex">${esc(w.example)}<i>${esc(w.example_uz||'')}</i></div>`:''}</div>`).join('');
+  box.innerHTML=`<div class="res">
+    <div class="trb"><div class="sumh"><div class="lbl">Tabiiy tarjima</div><button class="ghost" data-copytr>Nusxa olish</button></div><div class="big">${esc(d.translation)}</div>${d.literal?`<div class="lit">So'zma-so'z: ${esc(d.literal)}</div>`:''}</div>
+    ${d.note?`<div class="trnote"><b>Eslatma:</b><span>${esc(d.note)}</span></div>`:''}
+    ${words?`<div class="box"><h3>So'zlar va ma'nolari</h3><div class="wgrid">${words}</div></div>`:''}
+  </div>`;
+  box.querySelector('[data-copytr]').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(d.translation);e.target.textContent='Nusxa olindi'}catch(x){e.target.textContent='Nusxa olinmadi'}});
+}
+const TRC={};
+async function doTr(){
+  const text=$('trIn').value.trim(),dir=$('trDir').value,btn=$('go4');
+  if(!text){status(4,'Avval so\'z yoki gap yozing.');return}
+  const key=dir+'|'+text;if(TRC[key]){clearStatus(4);renderTr(TRC[key]);return}
+  busy(4,btn,true);
+  try{const d=await check({kind:'translate',text,dir});TRC[key]=d;S.r4=d;clearStatus(4);renderTr(d);$('res4').scrollIntoView({behavior:'smooth',block:'start'})}
+  catch(e){status(4,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
+  finally{busy(4,btn,false);if($('st4').classList.contains('wait'))clearStatus(4)}
+}
+$('go4').addEventListener('click',doTr);
+$('trIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))doTr()});
+$('trDir').addEventListener('change',()=>{$('trIn').placeholder=$('trDir').value==='uz-en'?'Masalan: Men har kuni ertalab maktabga boraman.':'Masalan: I usually get up early and have breakfast with my family.'});
 $('go1').addEventListener('click',()=>checkEssay(1));
 $('go2').addEventListener('click',()=>checkEssay(2));
 $('go3').addEventListener('click',checkSent);
