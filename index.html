@@ -122,6 +122,17 @@ textarea{resize:vertical;line-height:1.65}
       </div>
     </div>
     <div class="status" id="st1"></div>
+    <div class="send">
+      <h3>Uyga vazifani ustozga yuborish</h3>
+      <p class="hint">Ism-familiyangizni yozing va tugmani bosing — ishingiz ustozning Telegram'iga boradi. Avval "Feedback olish"ni bossangiz, AI natijasi ham birga yuboriladi.</p>
+      <div class="sgrid">
+        <input id="fn1" class="stu" data-k="first" autocomplete="given-name" placeholder="Ism" aria-label="Ism">
+        <input id="ln1" class="stu" data-k="last" autocomplete="family-name" placeholder="Familiya" aria-label="Familiya">
+        <input id="gr1" class="stu" data-k="group" placeholder="Guruh (ixtiyoriy)" aria-label="Guruh">
+      </div>
+      <button class="go alt" id="send1" type="button">Ustozga yuborish</button>
+      <div class="status" id="ss1"></div>
+    </div>
   </div>
   <div id="res1"></div>
   <div id="hist1"></div>
@@ -140,6 +151,17 @@ textarea{resize:vertical;line-height:1.65}
       </div>
     </div>
     <div class="status" id="st2"></div>
+    <div class="send">
+      <h3>Uyga vazifani ustozga yuborish</h3>
+      <p class="hint">Ism-familiyangizni yozing va tugmani bosing — ishingiz ustozning Telegram'iga boradi. Avval "Feedback olish"ni bossangiz, AI natijasi ham birga yuboriladi.</p>
+      <div class="sgrid">
+        <input id="fn2" class="stu" data-k="first" autocomplete="given-name" placeholder="Ism" aria-label="Ism">
+        <input id="ln2" class="stu" data-k="last" autocomplete="family-name" placeholder="Familiya" aria-label="Familiya">
+        <input id="gr2" class="stu" data-k="group" placeholder="Guruh (ixtiyoriy)" aria-label="Guruh">
+      </div>
+      <button class="go alt" id="send2" type="button">Ustozga yuborish</button>
+      <div class="status" id="ss2"></div>
+    </div>
   </div>
   <div id="res2"></div>
   <div id="hist2"></div>
@@ -169,6 +191,14 @@ textarea{resize:vertical;line-height:1.65}
 .res h3{font-size:20px;margin-bottom:12px}
 .sum{background:var(--band);color:#fff;border-radius:18px;padding:22px}
 .sum h3{color:#fff}
+.send{margin-top:22px;padding-top:20px;border-top:1px dashed var(--line)}
+.send h3{font-size:19px;margin-bottom:4px}
+.send .hint{margin:0 0 12px}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:600px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.sgrid input{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px 14px;min-height:48px}
+.go.alt{background:var(--gold);color:#020627}
+.status.ok{display:block;background:var(--okbg);color:var(--ok);font-weight:600}
 .sumh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .sumh h3{margin:0}
 .sum .ghost{color:#fff;border-color:#ffffff44}
@@ -430,6 +460,30 @@ async function checkSent(){
   catch(e){status(3,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(3,btn,false);if($('st3').classList.contains('wait'))clearStatus(3)}
 }
+// ---- Uyga vazifani ustozga yuborish ----
+const STU='wl-student';
+function loadStu(){try{return JSON.parse(localStorage.getItem(STU)||'{}')}catch(e){return{}}}
+function fillStu(){const s=loadStu();document.querySelectorAll('.stu').forEach(i=>{if(!i.value)i.value=s[i.dataset.k]||''})}
+document.querySelectorAll('.stu').forEach(i=>i.addEventListener('input',()=>{const s=loadStu();s[i.dataset.k]=i.value;try{localStorage.setItem(STU,JSON.stringify(s))}catch(e){}document.querySelectorAll('.stu[data-k="'+i.dataset.k+'"]').forEach(o=>{if(o!==i)o.value=i.value})}));
+fillStu();
+async function sendHW(n){
+  const box=$('ss'+n),btn=$('send'+n),first=$('fn'+n).value.trim(),last=$('ln'+n).value.trim(),group=$('gr'+n).value.trim(),text=$('e'+n).value.trim(),q=$('q'+n).value.trim();
+  const show=(m,cls)=>{box.className='status on'+(cls?' '+cls:'');box.innerHTML=m};
+  if(!first||!last){show('Ism va familiyangizni yozing.');($('fn'+n).value?$('ln'+n):$('fn'+n)).focus();return}
+  if(wcount(text)<20){show('Avval inshoingizni yozing (kamida 20 so\'z).');$('e'+n).focus();return}
+  const r=S['r'+n],fb=r&&S['t'+n]===text?{g:(r.grammar||[]).length,v:(r.vocabulary||[]).length,summary:r.summary||''}:null;
+  btn.disabled=true;show('<span class="spin"></span>Yuborilmoqda…','wait');
+  try{
+    const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:n,first,last,group,q,text,feedback:fb})});
+    let d={};try{d=await res.json()}catch(x){}
+    if(!res.ok)throw d;
+    show('Yuborildi! Ishingiz ustozga yetib bordi. ✓','ok');
+  }catch(e){
+    show(e?.code==='not_setup'?'Yuborish hali sozlanmagan. Ustozga ayting.':'Yuborib bo\'lmadi. Internetni tekshirib, qayta urinib ko\'ring.');
+  }finally{btn.disabled=false}
+}
+$('send1').addEventListener('click',()=>sendHW(1));
+$('send2').addEventListener('click',()=>sendHW(2));
 $('go1').addEventListener('click',()=>checkEssay(1));
 $('go2').addEventListener('click',()=>checkEssay(2));
 $('go3').addEventListener('click',checkSent);
