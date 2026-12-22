@@ -243,7 +243,7 @@ function wc(n,min){const el=$('wc'+n),c=wcount($('e'+n).value);el.querySelector(
 $('e1').addEventListener('input',()=>{wc(1,150);save()});
 $('e2').addEventListener('input',()=>{wc(2,250);save()});
 
-function save(){try{localStorage.setItem('wl-draft',JSON.stringify({e1:$('e1').value,e2:$('e2').value,q1:$('q1').value,q2:$('q2').value}))}catch(e){}}
+function save(){} // qoralama saqlanmaydi: sahifa har safar bo'sh ochiladi
 ['q1','q2'].forEach(i=>$(i).addEventListener('input',save));
 
 function status(n,msg,wait){const s=$('st'+n);s.className='status on'+(wait?' wait':'');s.innerHTML=msg}
@@ -436,7 +436,7 @@ $('go3').addEventListener('click',checkSent);
 $('s').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))checkSent()});
 
 function start(d){
-  try{const dr=JSON.parse(localStorage.getItem('wl-draft')||'null');if(dr&&!d.f)for(const k in dr)if(dr[k])$(k).value=dr[k]}catch(e){}
+  try{localStorage.removeItem('wl-draft')}catch(e){}
   if(d.f)for(const k in d.f)if($(k))$(k).value=d.f[k];
   setTab(S.tab);renderHist(1);renderHist(2);wc(1,150);wc(2,250);
   if(S.r1)renderEssay(1,S.r1,S.t1);if(S.r2)renderEssay(2,S.r2,S.t2);if(S.r3)renderSent(S.r3);
