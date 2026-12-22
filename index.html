@@ -51,6 +51,8 @@ dialog::backdrop{background:#020627b3}
 .dlg input[type=password],.dlg input[type=text]{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px;color:var(--ink)}
 .dlg a{color:var(--blue)}
 .note{background:var(--hl);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.dlg input[type=text]{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px 14px;min-height:48px}
+#loginDlg::backdrop{background:#020627}
 .acc{display:flex;justify-content:center;text-decoration:none;color:#fff;margin:12px 0 0}
 .acc.gpt{background:#10a37f}
 .dlg a.acc{color:#fff}
@@ -67,6 +69,7 @@ dialog::backdrop{background:#020627b3}
       <div><b>Writing Lab</b><small>Teacher Mukhammadkhuja Shokirov</small></div>
     </div>
     <div class="hbtns">
+      <button class="hb" id="stuBtn" type="button" hidden><span id="stuLbl"></span></button>
       <button class="hb" id="aiBtn" type="button"><span id="aiLbl">Hisob bilan ulash</span></button>
       <button class="hb" id="thBtn" type="button" aria-label="Tun yoki kun rejimi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path id="thIco" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="thLbl">Tun</span></button>
       <a class="tg" href="https://t.me/khujaIelts">Telegram: @khujaIelts</a>
@@ -225,6 +228,15 @@ footer a{color:var(--blue)}
   <div class="drow"><button class="ghost" type="button" id="aiClose">Yopish</button></div>
 </div></dialog>
 
+<dialog id="loginDlg"><form class="dlg" id="loginForm">
+  <h2>Writing Lab'ga kirish</h2>
+  <p>Ism-familiyangizni va ustozingiz bergan sinf kodini yozing.</p>
+  <div class="f"><label for="lgName">Ism va familiya</label><input type="text" id="lgName" autocomplete="name" placeholder="Masalan: Ali Valiyev" required></div>
+  <div class="f"><label for="lgCode">Sinf kodi</label><input type="text" id="lgCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ustozdan oling" required></div>
+  <div class="status" id="lgMsg"></div>
+  <div class="drow"><button class="go" type="submit" id="lgGo">Kirish</button></div>
+</form></dialog>
+
 <footer><div class="wrap row"><span>© Writing Lab · Teacher Mukhammadkhuja Shokirov · Telegram: @Mukhammad_5000</span></div></footer>
 
 <script>
@@ -341,9 +353,30 @@ $('aiClose').addEventListener('click',()=>$('aiDlg').close());
 try{localStorage.removeItem('wl-ai')}catch(e){}
 const check=api;
 
+// ---- O'quvchi kirishi (ism + sinf kodi) ----
+const LG='wl-login';
+let ME=null;try{ME=JSON.parse(localStorage.getItem(LG)||'null')}catch(e){}
+function paintMe(){const b=$('stuBtn');if(ME?.name){b.hidden=false;$('stuLbl').textContent=ME.name+' · chiqish'}else b.hidden=true}
+function askLogin(msg){$('lgMsg').className=msg?'status on':'status';$('lgMsg').textContent=msg||'';if(ME?.name)$('lgName').value=ME.name;if(!$('loginDlg').open)$('loginDlg').showModal()}
+$('loginDlg').addEventListener('cancel',e=>e.preventDefault());
+$('stuBtn').addEventListener('click',()=>{ME=null;try{localStorage.removeItem(LG)}catch(e){}paintMe();checkGate()});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();
+  const name=$('lgName').value.replace(/\s+/g,' ').trim(),code=$('lgCode').value.trim(),btn=$('lgGo');
+  if(name.split(' ').length<2){askLogin('Ism va familiyangizni to\'liq yozing.');return}
+  btn.disabled=true;
+  try{const r=await fetch('/api/teacher',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',name,code})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){askLogin(d.code==='bad_code'?'Sinf kodi noto\'g\'ri. Ustozingizdan so\'rang.':d.code==='need_full_name'?'Ism va familiyangizni to\'liq yozing.':'Kirib bo\'lmadi, qayta urinib ko\'ring.');return}
+    ME={name:d.name||name,code};try{localStorage.setItem(LG,JSON.stringify(ME))}catch(x){}
+    paintMe();$('loginDlg').close();
+  }catch(x){askLogin('Internetni tekshirib, qayta urinib ko\'ring.')}finally{btn.disabled=false}});
+async function checkGate(){try{const r=await fetch('/api/teacher?action=gate');const d=await r.json();if(d.required&&!ME?.code)askLogin()}catch(e){}}
+paintMe();checkGate();
+
 async function api(body){
-  const r=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,name:ME?.name||'',code:ME?.code||''})});
   let d={};try{d=await r.json()}catch(x){}
+  if(r.status===401&&d.code==='need_login'){ME=null;try{localStorage.removeItem(LG)}catch(e){}paintMe();askLogin('Sinf kodi o\'zgargan yoki kirish kerak. Qayta kiring.');throw{code:'need_login'}}
   if(!r.ok)throw{code:d.code||'error',message:d.error,detail:d.detail||('HTTP '+r.status)};
   return d;
 }
@@ -386,6 +419,7 @@ async function essayStream(body,onItem){
 }
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>no(new Error('img'));im.src=u})}
 function failMsg(e){
+  if(e?.code==='need_login')return 'Avval kiring: ism va sinf kodini yozing.';
   if(e?.code==='rate_limited')return 'Umumiy bepul limit band. Bir oz kutib qayta urinib ko\'ring yoki tepadagi "Hisob bilan ulash" orqali Claude hisobingiz bilan kiring.';
   if(e?.code==='no_key')return 'Sayt sozlanmagan: GEMINI_API_KEY qo\'shilmagan.';
   if(e?.code==='too_long')return 'Matn juda uzun. 1000 so\'zdan oshmasin.';

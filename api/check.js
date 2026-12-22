@@ -5,6 +5,7 @@ const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.8-flash,gemini-3.5-flash,g
 const SENT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', ...MODELS];
 
 import { essayPrompt, sentPrompt } from '../prompts.js';
+import { classCode, logUse, norm, clean } from './_db.js';
 
 const wc = t => (String(t).trim().match(/\S+/g) || []).length;
 
@@ -78,6 +79,10 @@ export default async function handler(req, res) {
     const text = String(b.text || '').slice(0, 12000);
     if (!text.trim()) return res.status(400).json({ code: 'empty', error: 'empty' });
     if (wc(text) > 1000) return res.status(400).json({ code: 'too_long', error: 'too long' });
+    // Sinf kodi qo'yilgan bo'lsa, faqat kirgan o'quvchilar tekshira oladi
+    const name = clean(b.name);
+    const code = await classCode().catch(() => null);
+    if (code && (norm(b.code) !== norm(code) || !name)) return res.status(401).json({ code: 'need_login', error: 'Kirish kerak' });
     let out;
     if (b.kind === 'sentence') {
       out = await race(sentPrompt(text.slice(0, 1500), lang), null, 'minimal', [FAST, STRONG]);
@@ -86,6 +91,12 @@ export default async function handler(req, res) {
       const image = task === 1 && typeof b.image === 'string' && b.image.length < 4_000_000 ? b.image : null;
       out = await race(essayPrompt(task, String(b.q || '').slice(0, 2000), text, lang, !!image), image, process.env.THINKING || 'minimal', [STRONG, FAST]);
     }
+    // Ustoz statistikasi uchun yozib qo'yamiz (xato bo'lsa ham o'quvchiga javob boraveradi)
+    try {
+      await logUse({ t: Date.now(), name: name || 'Nomsiz', kind: b.kind === 'sentence' ? 'gap' : 'task' + (b.task === 1 ? 1 : 2),
+        words: wc(text), q: String(b.q || '').slice(0, 300), text: text.slice(0, 4000),
+        g: out?.grammar?.length ?? out?.sentences?.reduce?.((s, x) => s + (x.mistakes?.length || 0), 0) ?? 0, v: out?.vocabulary?.length ?? 0 });
+    } catch (e) { console.error('log', e.message); }
     res.status(200).json(out);
   } catch (e) {
     console.error(e.message, e.detail || '');
