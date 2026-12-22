@@ -22,7 +22,7 @@ async function callGemini(prompt, image, level = 'low', models = MODELS, signal)
   let last; const tried = [];
   for (const model of models) {
     for (const think of [thinking(model, level), null]) {
-      const gen = { responseMimeType: 'application/json', temperature: 0.2 };
+      const gen = { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 3000 };
       if (think) gen.thinkingConfig = think;
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',

@@ -9,15 +9,15 @@ Question: """${q||'(not given)'}"""
 Student's answer: """${text}"""
 
 Find EVERY grammar mistake (tenses, articles, prepositions, subject-verb agreement, plurals, countable/uncountable, word order, comparatives, passive, fragments, run-on sentences, punctuation that changes meaning) and EVERY vocabulary problem (wrong word, wrong collocation, wrong word form, spelling, informal or too simple wording, repetition${task===1?', inaccurate data language':''}). Do NOT give a band score.
-Write the summary, strengths, explanations and tips in ${LANG(lang)}. Explanations: 1-2 short, friendly sentences that say WHY it is wrong and name the rule.
+Write the summary, strengths, explanations and tips in ${LANG(lang)}. Explanations: ONE short, friendly sentence that says WHY it is wrong and names the rule.
 Rules:
 - "original" must be copied EXACTLY, character for character, from the student's answer: the shortest phrase (1-8 words) that contains the problem.
 - List each mistake once; items must not overlap. Do not flag anything that is already correct.
 - For vocabulary, "better" gives 1-2 natural, IELTS-appropriate alternatives separated by " / ".
 - Personal examples and the student's own ideas are allowed in IELTS: never mark them as mistakes.
-- Keep every explanation under 25 words.
+- Keep every explanation under 15 words. List at most 15 grammar and 6 vocabulary items (the most important first). Be brief everywhere: speed matters.
 Return only JSON in this shape:
-{"summary":"2-3 sentences of overall feedback","strengths":["1-3 things done well"],"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-4 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and developing ideas'}"]}`;
+{"summary":"2 short sentences of overall feedback","strengths":["1-2 things done well"],"grammar":[{"original":"","corrected":"","rule":"short rule name","explanation":""}],"vocabulary":[{"original":"","better":"","issue":"short label","explanation":""}],"task_tips":["2-3 short tips about ${task===1?'the overview, key features, comparisons and data accuracy':'answering every part of the question, a clear position, paragraphing and developing ideas'}"]}`;
 }
 
 // Oqim uchun: har bir xato alohida qatorda keladi
@@ -28,13 +28,13 @@ Question: """${q||'(not given)'}"""
 Student's answer: """${text}"""
 
 Find EVERY grammar mistake (tenses, articles, prepositions, subject-verb agreement, plurals, countable/uncountable, word order, comparatives, passive, fragments, run-on sentences, punctuation that changes meaning) and EVERY vocabulary problem (wrong word, wrong collocation, wrong word form, spelling, informal or too simple wording, repetition${task===1?', inaccurate data language':''}). Do NOT give a band score.
-Write the summary, strengths, explanations and tips in ${LANG(lang)}. Explanations: 1-2 short, friendly sentences that say WHY it is wrong and name the rule.
+Write the summary, strengths, explanations and tips in ${LANG(lang)}. Explanations: ONE short, friendly sentence that says WHY it is wrong and names the rule.
 Rules:
 - "original" must be copied EXACTLY, character for character, from the student's answer: the shortest phrase (1-8 words) that contains the problem.
 - List each mistake once; items must not overlap. Do not flag anything that is already correct.
 - For vocabulary, "better" gives 1-2 natural, IELTS-appropriate alternatives separated by " / ".
 - Personal examples and the student's own ideas are allowed in IELTS: never mark them as mistakes.
-- Keep every explanation under 25 words.
+- Keep every explanation under 15 words. List at most 15 grammar and 6 vocabulary items (the most important first). Be brief everywhere: speed matters.
 Output format: JSON Lines. Write ONE JSON object per line, nothing else: no markdown, no array, no code fences, no blank lines.
 First, one line for each grammar mistake, in the order they appear in the text:
 {"type":"grammar","original":"","corrected":"","rule":"short rule name","explanation":""}

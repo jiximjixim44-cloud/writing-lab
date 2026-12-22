@@ -358,7 +358,7 @@ function plainFeedback(n,d,fixed){
 }
 const HK=n=>'wl-hist-'+n;
 function loadHist(n){try{return JSON.parse(localStorage.getItem(HK(n))||'[]')}catch(e){return[]}}
-function saveHist(n,q,text,d){const a=loadHist(n).filter(x=>x.text!==text);a.unshift({t:Date.now(),q,text,d});try{localStorage.setItem(HK(n),JSON.stringify(a.slice(0,10)))}catch(e){}renderHist(n)}
+function saveHist(n,q,text,d){const a=loadHist(n).filter(x=>x.text!==text);a.unshift({t:Date.now(),q,text,d,lang:$('lang'+n).value});try{localStorage.setItem(HK(n),JSON.stringify(a.slice(0,10)))}catch(e){}renderHist(n)}
 function renderHist(n){
   const a=loadHist(n),box=$('hist'+n);if(!box)return;
   if(!a.length){box.innerHTML='';return}
@@ -402,6 +402,9 @@ async function checkEssay(n){
   const text=$('e'+n).value.trim(),q=$('q'+n).value.trim(),btn=$('go'+n);
   if(wcount(text)<20){status(n,'Kamida 20 so\'zli matn yozing.');return}
   const img=n===1?$('img1').files[0]:null;
+  // Bir xil matn avval tekshirilgan bo'lsa, javob darhol tarixdan olinadi
+  if(!img){const hit=loadHist(n).find(x=>x.text===text&&(x.q||'')===q&&(x.lang||'uz')===$('lang'+n).value);
+    if(hit){S['r'+n]=hit.d;S['t'+n]=text;renderEssay(n,hit.d,text);$('res'+n).scrollIntoView({behavior:'smooth',block:'start'});return}}
   busy(n,btn,true);
   try{
     const image=img?await shrink(img):null;
