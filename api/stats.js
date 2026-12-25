@@ -7,10 +7,10 @@ const EV = ['new', 'day', 'c1', 'c2', 'c3', 'c4'];
 const K = e => (e[0] === 'c' ? 'chk' + e.slice(1) : e);
 const day = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent' }).format(d).replace(/-/g, '');
 
-async function get(key) {
+async function get(key, n = 0) {
   try {
     const r = await fetch(`${BASE}/get/${NS}/${key}`, { signal: AbortSignal.timeout(6000) });
-    if (r.status === 429) { await new Promise(t => setTimeout(t, 800)); return get(key); }
+    if (r.status === 429 && n < 3) { await new Promise(t => setTimeout(t, 800)); return get(key, n + 1); }
     if (!r.ok) return 0;
     return (await r.json()).value || 0;
   } catch { return 0; }
