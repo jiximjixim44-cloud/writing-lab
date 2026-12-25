@@ -452,7 +452,7 @@ async function checkEssay(n){
     if(raf)cancelAnimationFrame(raf);
     d.live=false;
     if(!d.grammar.length&&!d.vocabulary.length&&!d.summary)throw{code:'error',detail:'bo\'sh javob'};
-    S['r'+n]=d;clearStatus(n);renderEssay(n,d,text);saveHist(n,q,text,d);
+    S['r'+n]=d;clearStatus(n);renderEssay(n,d,text);saveHist(n,q,text,d);stat('c'+n);
     if(first)$('res'+n).scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){status(n,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(n,btn,false);if($('st'+n).classList.contains('wait'))clearStatus(n)}
@@ -461,7 +461,7 @@ async function checkSent(){
   const text=$('s').value.trim(),btn=$('go3');
   if(!text){status(3,'Avval gap yozing.');return}
   busy(3,btn,true);
-  try{const d=await check({kind:'sentence',text,lang:$('lang3').value});S.r3=d;clearStatus(3);renderSent(d)}
+  try{const d=await check({kind:'sentence',text,lang:$('lang3').value});S.r3=d;clearStatus(3);renderSent(d);stat('c3')}
   catch(e){status(3,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(3,btn,false);if($('st3').classList.contains('wait'))clearStatus(3)}
 }
@@ -482,13 +482,18 @@ async function doTr(){
   if(!text){status(4,'Avval so\'z yoki gap yozing.');return}
   const key=dir+'|'+text;if(TRC[key]){clearStatus(4);renderTr(TRC[key]);return}
   busy(4,btn,true);
-  try{const d=await check({kind:'translate',text,dir});TRC[key]=d;S.r4=d;clearStatus(4);renderTr(d);$('res4').scrollIntoView({behavior:'smooth',block:'start'})}
+  try{const d=await check({kind:'translate',text,dir});TRC[key]=d;S.r4=d;stat('c4');clearStatus(4);renderTr(d);$('res4').scrollIntoView({behavior:'smooth',block:'start'})}
   catch(e){status(4,esc(failMsg(e))+'<br><small style="opacity:.7">'+esc(e?.detail||e?.message||'')+'</small>')}
   finally{busy(4,btn,false);if($('st4').classList.contains('wait'))clearStatus(4)}
 }
 $('go4').addEventListener('click',doTr);
 $('trIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))doTr()});
 $('trDir').addEventListener('change',()=>{$('trIn').placeholder=$('trDir').value==='uz-en'?'Masalan: Men har kuni ertalab maktabga boraman.':'Masalan: I usually get up early and have breakfast with my family.'});
+// ---- Statistika: faqat sonlar (qurilma, kunlik kirish, tekshiruvlar) ----
+function stat(e){try{const b=JSON.stringify({e});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/stats',new Blob([b],{type:'application/json'}))))fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:b,keepalive:true}).catch(()=>{})}catch(x){}}
+try{const ev=[];if(!localStorage.getItem('wl-uid')){localStorage.setItem('wl-uid',Date.now().toString(36)+Math.random().toString(36).slice(2,8));ev.push('new')}
+  const td=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});if(localStorage.getItem('wl-day')!==td){localStorage.setItem('wl-day',td);ev.push('day')}
+  if(ev.length)setTimeout(()=>stat(ev),1500)}catch(x){}
 // Serverni oldindan uyg'otamiz: birinchi tekshiruv kutmasdan boshlanadi
 try{fetch('/api/check',{method:'GET'}).catch(()=>{})}catch(e){}
 $('go1').addEventListener('click',()=>checkEssay(1));

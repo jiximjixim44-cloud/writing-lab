@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statistika — Writing Lab</title><link rel="icon" href="/favicon.png"><meta name="robots" content="noindex">
+<style>
+:root{--n:#020627;--g:#f8cd76;--c:#0f1733;--t:#e8ecf7;--m:#9aa5c4;--l:#26305a}
+*{box-sizing:border-box}body{margin:0;background:var(--n);color:var(--t);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.w{max-width:900px;margin:0 auto;padding:24px 18px 48px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}header img{width:46px;height:46px;border-radius:10px}
+h1{margin:0;font-size:22px}header small{color:var(--g);display:block;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.k{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:16px}
+.k b{display:block;font-size:30px;color:var(--g);font-variant-numeric:tabular-nums}.k span{color:var(--m);font-size:14px}
+.box{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:16px;overflow-x:auto}
+h2{font-size:17px;margin:0 0 12px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--l);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{color:var(--m);font-weight:600}.bar{display:inline-block;height:8px;background:var(--g);border-radius:4px;vertical-align:middle;margin-right:6px}
+.note{color:var(--m);font-size:13px;margin-top:16px}#st{color:var(--m)}
+</style></head><body><div class="w">
+<header><img src="/logo-mark.png" alt=""><div><h1>Writing Lab — statistika</h1><small>Teacher Mukhammadkhuja Shokirov</small></div></header>
+<div id="st">Yuklanmoqda…</div>
+<div id="out" hidden>
+ <div class="grid">
+  <div class="k"><b id="tNew">0</b><span>Jami foydalanuvchilar</span></div>
+  <div class="k"><b id="tToday">0</b><span>Bugun kirganlar</span></div>
+  <div class="k"><b id="tChecks">0</b><span>Jami tekshiruvlar</span></div>
+  <div class="k"><b id="tChecksToday">0</b><span>Bugungi tekshiruvlar</span></div>
+ </div>
+ <div class="grid">
+  <div class="k"><b id="c1">0</b><span>Task 1</span></div>
+  <div class="k"><b id="c2">0</b><span>Task 2</span></div>
+  <div class="k"><b id="c3">0</b><span>Gap tekshirish</span></div>
+  <div class="k"><b id="c4">0</b><span>Tarjima</span></div>
+ </div>
+ <div class="box"><h2>Oxirgi 14 kun</h2><table><thead><tr><th>Sana</th><th>Kirganlar</th><th>Yangi</th><th>Task 1</th><th>Task 2</th><th>Gap</th><th>Tarjima</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <p class="note">“Foydalanuvchi” — saytni ochgan alohida qurilma (telefon yoki kompyuter). Bitta o'quvchi ikki qurilmadan kirsa, ikki marta sanaladi. Ism yoki yozilgan matnlar saqlanmaydi, faqat sonlar.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),f=n=>Number(n||0).toLocaleString('uz');
+const fd=s=>s.slice(6,8)+'.'+s.slice(4,6);
+fetch('/api/stats',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  const t=d.total,td=d.daily[0]||{},ch=x=>(x.c1||0)+(x.c2||0)+(x.c3||0)+(x.c4||0);
+  $('tNew').textContent=f(t.new);$('tToday').textContent=f(td.day);$('tChecks').textContent=f(ch(t));$('tChecksToday').textContent=f(ch(td));
+  ['c1','c2','c3','c4'].forEach(k=>$(k).textContent=f(t[k]));
+  const mx=Math.max(1,...d.daily.map(x=>x.day||0));
+  $('tb').innerHTML=d.daily.map(x=>`<tr><td>${fd(x.date)}</td><td><span class="bar" style="width:${Math.round(60*(x.day||0)/mx)}px"></span>${f(x.day)}</td><td>${f(x.new)}</td><td>${f(x.c1)}</td><td>${f(x.c2)}</td><td>${f(x.c3)}</td><td>${f(x.c4)}</td></tr>`).join('');
+  $('st').hidden=true;$('out').hidden=false;
+}).catch(()=>{$('st').textContent='Statistikani yuklab bo\'lmadi. Birozdan keyin sahifani yangilang.'});
+</script></div></body></html>
